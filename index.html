@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NorthCore">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<title>NorthCore Quote Builder</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap');
+
+:root {
+  --bg:#0A0A0A; --bg2:#141414; --bg3:#1C1C1C; --bg4:#242424;
+  --border:#2A2A2A; --border2:#333;
+  --text:#F0F0F0; --text2:#888; --text3:#555;
+  --accent:#D4A853; --accent2:#B8902F;
+  --accent-dim:rgba(212,168,83,0.12); --accent-dim2:rgba(212,168,83,0.06);
+  --red:#C94040; --red-dim:rgba(201,64,64,0.12);
+  --green:#4A9E6B; --green-dim:rgba(74,158,107,0.12);
+  --blue:#4A7FBE;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --font:'Barlow',sans-serif;
+  --font-cond:'Barlow Condensed',sans-serif;
+}
+[data-theme="light"] {
+  --bg:#F5F2EC; --bg2:#EDE9E0; --bg3:#E4DFD4; --bg4:#D9D3C6;
+  --border:#CCC5B5; --border2:#BEB7A8;
+  --text:#1C1914; --text2:#6A6258; --text3:#9A9186;
+  --accent:#C08828; --accent2:#A06E18;
+  --accent-dim:rgba(192,136,40,0.15); --accent-dim2:rgba(192,136,40,0.08);
+  --red:#B83232; --red-dim:rgba(184,50,50,0.10);
+  --green:#2E7A4E; --green-dim:rgba(46,122,78,0.10);
+  --blue:#3264A0;
+}
+[data-theme="light"] .btn-primary { color:#fff; }
+[data-theme="light"] .mat-save-btn { color:#fff; }
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;overflow-x:hidden;}
+
+/* ── MODE OVERLAY ─────────────────────────────────────── */
+.mode-overlay{
+  position:fixed;inset:0;z-index:10000;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;
+}
+.mode-overlay.gone{display:none!important;}
+.mo-logo{font-family:var(--font-cond);font-size:30px;font-weight:700;color:var(--accent);
+  text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;}
+.mo-logo span{color:var(--text2);font-weight:600;}
+.mo-sub{font-size:11px;color:var(--text3);letter-spacing:0.09em;text-transform:uppercase;margin-bottom:8px;}
+.mo-divider{width:40px;height:2px;background:var(--border);margin:16px auto 24px;}
+.mo-label{font-size:11px;color:var(--text3);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:14px;text-align:center;}
+.mo-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:400px;}
+.mo-card{
+  background:var(--bg2);border:2px solid var(--border);border-radius:16px;
+  padding:20px 14px;cursor:pointer;transition:all 0.18s;text-align:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.mo-card:active{transform:scale(0.96);}
+.mo-card:hover,.mo-card:focus{border-color:var(--accent);background:var(--accent-dim);}
+.mo-card-icon{font-size:34px;margin-bottom:10px;display:block;}
+.mo-card-title{font-family:var(--font-cond);font-size:17px;font-weight:700;color:var(--accent);
+  text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;}
+.mo-card-desc{font-size:12px;color:var(--text3);line-height:1.5;}
+.mo-footer{margin-top:20px;font-size:11px;color:var(--text3);text-align:center;}
+
+/* ── HEADER ──────────────────────────────────────────── */
+.app-header{
+  position:sticky;top:0;z-index:100;background:var(--bg);
+  border-bottom:1px solid var(--border);
+  padding:calc(var(--safe-top) + 12px) 14px 12px;
+}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.hdr-left{flex:1;min-width:0;}
+.logo{font-family:var(--font-cond);font-size:20px;font-weight:700;letter-spacing:0.04em;color:var(--accent);text-transform:uppercase;}
+.logo span{color:var(--text2);font-weight:600;}
+.header-sub{font-size:10px;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;margin-top:1px;}
+.hdr-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+/* Mode badge */
+.mode-badge{
+  height:30px;padding:0 10px;border-radius:8px;
+  font-family:var(--font-cond);font-size:11px;font-weight:700;letter-spacing:0.03em;
+  display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;
+  border:1px solid var(--accent);color:var(--accent);background:var(--accent-dim);
+  transition:all 0.15s;
+}
+.mode-badge:active{transform:scale(0.95);}
+.mode-badge.large-mode{border-color:var(--blue);color:var(--blue);background:rgba(74,127,190,0.1);}
+/* Icon buttons */
+.hdr-icon-btn{
+  width:30px;height:30px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;
+  transition:all 0.15s;flex-shrink:0;
+}
+.hdr-icon-btn:active{transform:scale(0.9);}
+.theme-toggle{
+  width:30px;height:30px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;flex-shrink:0;
+  transition:all 0.15s;
+}
+.theme-toggle:active{transform:scale(0.9);}
+
+/* ── NAV ─────────────────────────────────────────────── */
+.nav-tabs{
+  display:flex;background:var(--bg2);border-bottom:1px solid var(--border);
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.nav-tabs::-webkit-scrollbar{display:none;}
+.nav-tab{
+  flex:0 0 auto;min-width:72px;padding:12px 8px;
+  font-family:var(--font-cond);font-size:12px;font-weight:600;
+  letter-spacing:0.04em;text-transform:uppercase;color:var(--text3);
+  text-align:center;cursor:pointer;border-bottom:2px solid transparent;
+  transition:color 0.2s,border-color 0.2s;white-space:nowrap;
+}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+/* Large mode tabs hidden in phase 1 */
+.l-tab{display:none;}
+
+/* ── PAGES ──────────────────────────────────────────── */
+.page{display:none;padding:16px 16px calc(var(--safe-bottom) + 80px);}
+.page.active{display:block;}
+
+/* ── SECTIONS ───────────────────────────────────────── */
+.section{margin-bottom:20px;}
+.section-title{
+  font-family:var(--font-cond);font-size:11px;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);
+  margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);
+}
+
+/* ── CARDS ───────────────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:10px;}
+.card-body{padding:14px;}
+
+/* ── SERVICE TOGGLES ─────────────────────────────────── */
+.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.svc-btn{
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  padding:12px 10px;font-family:var(--font);font-size:13px;font-weight:500;
+  color:var(--text2);text-align:center;cursor:pointer;transition:all 0.15s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.svc-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+.svc-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background 0.15s;}
+.svc-btn.active .dot{background:var(--accent);}
+
+/* ── FORM ELEMENTS ───────────────────────────────────── */
+.field{margin-bottom:12px;}
+.field:last-child{margin-bottom:0;}
+.field label{display:block;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.field input,.field select{
+  width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:11px 12px;font-family:var(--font);font-size:15px;color:var(--text);
+  -webkit-appearance:none;appearance:none;outline:none;transition:border-color 0.15s;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+
+/* ── ROOM CARDS ──────────────────────────────────────── */
+.room-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;}
+.room-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg3);border-bottom:1px solid var(--border);}
+.room-header input{
+  flex:1;background:transparent;border:none;font-family:var(--font-cond);font-size:17px;
+  font-weight:700;color:var(--text);letter-spacing:0.03em;text-transform:uppercase;outline:none;
+}
+.room-header input::placeholder{color:var(--text3);}
+.room-body{padding:14px;}
+.opening-item{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
+.opening-item:last-child{margin-bottom:0;}
+.opening-top{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:8px;}
+.opening-dims{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+.opening-dims input,.opening-exempt select{
+  background:var(--bg4);border:1px solid var(--border2);border-radius:6px;
+  padding:8px 10px;font-family:var(--font);font-size:14px;color:var(--text);
+  width:100%;outline:none;-webkit-appearance:none;
+}
+.opening-exempt select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;
+}
+.partial-ins{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.partial-ins span{font-size:11px;color:var(--text3);flex-shrink:0;}
+.partial-ins input{
+  flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;
+  padding:7px 10px;font-family:var(--font);font-size:13px;color:var(--accent);outline:none;width:80px;
+}
+.wall-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px;}
+.wall-top{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px;}
+.wall-dims{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.wall-dims input,.wall-top input{
+  background:var(--bg4);border:1px solid var(--border2);border-radius:6px;
+  padding:8px 10px;font-family:var(--font);font-size:14px;color:var(--text);width:100%;outline:none;
+}
+.wall-dims select{
+  background:var(--bg4);border:1px solid var(--border2);border-radius:6px;
+  padding:8px 10px;font-family:var(--font);font-size:13px;color:var(--text);width:100%;
+  outline:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;padding-right:24px;
+}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+
+/* ── BUTTONS ─────────────────────────────────────────── */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:13px 20px;border-radius:10px;font-family:var(--font);font-size:15px;font-weight:600;
+  cursor:pointer;border:none;transition:all 0.15s;width:100%;
+}
+.btn-primary{background:var(--accent);color:#0A0A0A;}
+.btn-primary:active{background:var(--accent2);transform:scale(0.98);}
+.btn-ghost{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:13px;padding:10px 16px;}
+.btn-ghost:active{background:var(--bg4);}
+.btn-danger-ghost{
+  background:transparent;border:1px solid var(--border);color:var(--red);
+  font-size:12px;padding:6px 12px;border-radius:8px;cursor:pointer;
+  font-family:var(--font);font-weight:600;white-space:nowrap;
+}
+.btn-add{
+  background:transparent;border:1px dashed var(--border2);color:var(--text3);
+  font-size:13px;padding:10px;border-radius:8px;cursor:pointer;font-family:var(--font);
+  font-weight:500;width:100%;text-align:center;margin-top:8px;transition:all 0.15s;
+}
+.btn-add:active{border-color:var(--accent);color:var(--accent);}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:8px;}
+.bottom-cta{
+  position:fixed;bottom:0;left:0;right:0;
+  padding:12px 16px calc(var(--safe-bottom) + 12px);
+  background:linear-gradient(to top,var(--bg) 60%,transparent);z-index:50;
+}
+.cta-row{display:flex;gap:10px;align-items:center;}
+.cta-row .btn{flex:1;}
+.cta-row .btn-back{
+  flex:0 0 auto;width:auto;padding:13px 18px;
+  background:var(--bg3);border:1px solid var(--border);
+  color:var(--text2);font-size:14px;font-weight:600;
+}
+.cta-row .btn-back:active{background:var(--bg4);transform:scale(0.97);}
+
+/* ── PRICING TABS ────────────────────────────────────── */
+.price-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;}
+.price-tab{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 6px;
+  font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;
+  color:var(--text3);text-align:center;cursor:pointer;transition:all 0.15s;font-family:var(--font-cond);
+}
+.price-tab.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+
+/* ── RESULTS ─────────────────────────────────────────── */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.metric .m-label{font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;}
+.metric .m-val{font-family:var(--font-cond);font-size:24px;font-weight:700;color:var(--text);letter-spacing:0.02em;}
+.metric .m-val.red{color:var(--red);}
+.metric .m-val.gold{color:var(--accent);}
+.result-section{margin-bottom:20px;}
+.result-section-title{
+  font-family:var(--font-cond);font-size:13px;font-weight:700;letter-spacing:0.08em;
+  text-transform:uppercase;color:var(--text3);margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.result-section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.mat-group{margin-bottom:12px;}
+.mat-group-title{
+  font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;
+  color:var(--accent);padding:6px 12px;background:var(--accent-dim2);border-radius:6px;margin-bottom:6px;
+}
+.mat-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--border);}
+.mat-row:last-child{border-bottom:none;}
+.mat-name{font-size:14px;color:var(--text);}
+.mat-detail{font-size:11px;color:var(--text3);margin-top:2px;}
+.mat-qty{font-family:var(--font-cond);font-size:18px;font-weight:700;color:var(--text);text-align:right;white-space:nowrap;}
+.mat-unit{font-size:10px;color:var(--text3);text-align:right;}
+.quote-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;}
+.quote-row{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--border);gap:12px;}
+.quote-row:last-child{border-bottom:none;}
+.quote-row.total{background:var(--accent-dim2);border-top:1px solid var(--accent);}
+.q-label{font-size:14px;color:var(--text2);flex:1;}
+.q-label.bold{font-weight:600;color:var(--text);}
+.q-val{font-family:var(--font-cond);font-size:18px;font-weight:700;color:var(--text);white-space:nowrap;}
+.q-val.gold{color:var(--accent);font-size:22px;}
+.q-val.red{color:var(--red);}
+.view-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
+.view-btn{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;
+  font-family:var(--font-cond);font-size:13px;font-weight:700;letter-spacing:0.04em;
+  text-transform:uppercase;color:var(--text3);text-align:center;cursor:pointer;transition:all 0.15s;
+}
+.view-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+
+/* ── AREA TABLE ──────────────────────────────────────── */
+.area-table{width:100%;border-collapse:collapse;font-size:13px;}
+.area-table th{text-align:left;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);padding:6px 8px;border-bottom:1px solid var(--border);}
+.area-table td{padding:9px 8px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;}
+.area-table tr:last-child td{border-bottom:none;}
+.room-name-cell{font-weight:600;font-size:14px;}
+.ded-badge{display:inline-block;background:var(--red-dim);color:var(--red);font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;}
+.partial-badge{display:inline-block;background:var(--accent-dim);color:var(--accent);font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;margin-top:3px;}
+
+/* ── DOWNLOADS ───────────────────────────────────────── */
+.dl-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;}
+.dl-btn{
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  padding:11px 8px;font-family:var(--font-cond);font-size:11px;font-weight:700;
+  letter-spacing:0.04em;text-transform:uppercase;color:var(--text2);text-align:center;
+  cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.dl-btn:active{transform:scale(0.97);}
+.dl-btn.word{border-color:#4472C4;color:#4472C4;}
+.dl-btn.pdf{border-color:var(--red);color:var(--red);}
+.dl-btn.drive{border-color:#0F9D58;color:#0F9D58;}
+.pdf-overlay{position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column;}
+.pdf-overlay-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#1a1a1a;border-bottom:2px solid #D4A853;flex-shrink:0;}
+.pdf-back-btn{background:#D4A853;color:#000;border:none;border-radius:8px;padding:9px 16px;font-family:sans-serif;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.pdf-print-btn{background:#2A2A2A;color:#D4A853;border:1px solid #D4A853;border-radius:8px;padding:9px 16px;font-family:sans-serif;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.pdf-overlay iframe{flex:1;border:none;width:100%;}
+
+/* ── CHIPS ───────────────────────────────────────────── */
+.chip-group{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
+.chip{
+  background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+  padding:7px 14px;font-size:13px;font-weight:500;color:var(--text2);
+  cursor:pointer;transition:all 0.15s;white-space:nowrap;
+}
+.chip.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+.chip-multi-hint{font-size:10px;color:var(--text3);letter-spacing:0.04em;margin-bottom:4px;font-style:italic;}
+
+/* ── MATERIALS LIBRARY ───────────────────────────────── */
+.mat-lib-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;}
+.mat-lib-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--accent-dim2);border-bottom:1px solid var(--border);cursor:pointer;}
+.mat-lib-title{font-family:var(--font-cond);font-size:14px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent);}
+.mat-lib-body{padding:10px 14px;}
+.mat-lib-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);}
+.mat-lib-row:last-of-type{border-bottom:none;}
+.mat-lib-name{font-size:14px;color:var(--text);margin-bottom:3px;}
+.mat-lib-meta{font-size:11px;color:var(--text3);}
+.mat-edit-btn{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-family:var(--font);font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all 0.15s;}
+.mat-edit-btn:active{background:var(--bg4);}
+.mat-edit-form{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;margin:6px 0 10px;}
+.mat-edit-form input{background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:8px 10px;font-family:var(--font);font-size:13px;color:var(--text);width:100%;outline:none;}
+.mat-edit-form input:focus{border-color:var(--accent);}
+.mat-edit-label{font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;}
+.mat-save-btn{background:var(--accent);color:#0A0A0A;border:none;border-radius:7px;padding:9px 16px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;}
+.mat-cancel-btn{background:var(--bg4);color:var(--text2);border:1px solid var(--border);border-radius:7px;padding:9px 16px;font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;}
+
+/* ── MODAL ───────────────────────────────────────────── */
+.modal-backdrop{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:480px;width:100%;}
+.modal-title{font-family:var(--font-cond);font-size:18px;font-weight:700;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;}
+.modal-body{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px;}
+.modal-body a{color:var(--accent);}
+.modal-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:11px 12px;font-family:var(--font);font-size:14px;color:var(--text);outline:none;margin-bottom:12px;}
+.modal-input:focus{border-color:var(--accent);}
+.modal-actions{display:flex;gap:8px;}
+.modal-btn-primary{flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;}
+.modal-btn-cancel{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:11px 16px;font-family:var(--font);font-size:14px;cursor:pointer;}
+
+/* ── MISC ────────────────────────────────────────────── */
+.hidden{display:none!important;}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.mini-label{font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;}
+.notice{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--text3);margin-bottom:12px;line-height:1.5;}
+.empty{text-align:center;padding:32px 20px;color:var(--text3);font-size:14px;}
+.empty-icon{font-size:32px;margin-bottom:10px;}
+.app-footer{text-align:center;padding:18px 16px;font-size:11px;color:var(--text3);letter-spacing:0.05em;border-top:1px solid var(--border);margin-top:8px;}
+
+/* ── LARGE MODE — UNIT TEMPLATES ─────────────────────── */
+.tmpl-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.tmpl-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg3);border-bottom:1px solid var(--border);}
+.tmpl-name-input{flex:1;background:transparent;border:none;font-family:var(--font-cond);font-size:16px;font-weight:700;color:var(--text);letter-spacing:0.03em;text-transform:uppercase;outline:none;}
+.tmpl-name-input::placeholder{color:var(--text3);}
+.tmpl-body{padding:12px 14px;}
+/* Room grid header */
+.tmpl-room-header{display:grid;grid-template-columns:1fr 52px 52px 52px 40px auto;gap:5px;margin-bottom:4px;}
+.tmpl-room-header span{font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text3);text-align:center;}
+.tmpl-room-header span:first-child{text-align:left;}
+/* Room data row */
+.tmpl-room-row{display:grid;grid-template-columns:1fr 52px 52px 52px 40px auto;gap:5px;align-items:center;margin-bottom:5px;}
+.tmpl-room-row input,.tmpl-room-row select{
+  background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:7px 6px;font-family:var(--font);font-size:13px;color:var(--text);
+  outline:none;width:100%;text-align:center;-webkit-appearance:none;}
+.tmpl-room-row input:first-child{text-align:left;padding-left:8px;}
+.tmpl-room-row input:focus{border-color:var(--accent);}
+/* Opening rows inside room */
+.tmpl-open-section{margin:4px 0 8px 8px;border-left:2px solid var(--border);padding-left:10px;}
+.tmpl-open-header{display:grid;grid-template-columns:1fr 60px 60px 1fr auto;gap:5px;margin-bottom:4px;}
+.tmpl-open-header span{font-size:9px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text3);text-align:center;}
+.tmpl-open-row{display:grid;grid-template-columns:1fr 60px 60px 1fr auto;gap:5px;align-items:center;margin-bottom:4px;}
+.tmpl-open-row input,.tmpl-open-row select{
+  background:var(--bg4);border:1px solid var(--border2);border-radius:5px;
+  padding:6px 6px;font-family:var(--font);font-size:12px;color:var(--text);
+  outline:none;width:100%;-webkit-appearance:none;}
+.tmpl-open-row select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23666' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 6px center;padding-right:20px;}
+.expand-openings-btn{
+  background:var(--bg4);border:1px solid var(--border);border-radius:5px;
+  padding:5px 8px;font-size:10px;color:var(--text3);cursor:pointer;
+  font-family:var(--font);white-space:nowrap;transition:all 0.15s;}
+.expand-openings-btn.open{color:var(--accent);border-color:var(--accent);}
+/* Bulk entry table */
+.bulk-table{width:100%;border-collapse:collapse;font-size:13px;}
+.bulk-table th{font-size:9px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text3);padding:4px 5px;text-align:left;border-bottom:1px solid var(--border);}
+.bulk-table td{padding:3px 3px;}
+.bulk-table input{
+  background:var(--bg3);border:1px solid var(--border);border-radius:5px;
+  padding:6px 7px;font-family:var(--font);font-size:13px;color:var(--text);outline:none;width:100%;}
+.bulk-table input:focus{border-color:var(--accent);}
+.bulk-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
+.bulk-box-title{font-family:var(--font-cond);font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+.bulk-actions{display:flex;gap:8px;margin-top:10px;}
+.bulk-apply-btn{flex:1;background:var(--accent);color:#0A0A0A;border:none;border-radius:7px;padding:10px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;}
+[data-theme="light"] .bulk-apply-btn{color:#fff;}
+.bulk-cancel-btn{background:var(--bg4);border:1px solid var(--border);color:var(--text2);border-radius:7px;padding:10px 14px;font-family:var(--font);font-size:13px;cursor:pointer;}
+.bulk-add-row-btn{background:transparent;border:1px dashed var(--border2);color:var(--text3);font-size:12px;padding:6px;border-radius:6px;cursor:pointer;font-family:var(--font);width:100%;text-align:center;margin-top:6px;}
+
+/* ── LARGE MODE — FLOORS ──────────────────────────────── */
+.floor-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.floor-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg3);border-bottom:1px solid var(--border);}
+.floor-name-input{flex:1;background:transparent;border:none;font-family:var(--font-cond);font-size:16px;font-weight:700;color:var(--text);letter-spacing:0.03em;text-transform:uppercase;outline:none;}
+.floor-name-input::placeholder{color:var(--text3);}
+.floor-body{padding:12px 14px;}
+.unit-assign-row{display:grid;grid-template-columns:1fr 70px auto;gap:8px;align-items:center;margin-bottom:8px;}
+.unit-assign-row select,.unit-assign-row input{
+  background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  padding:9px 10px;font-family:var(--font);font-size:14px;color:var(--text);
+  outline:none;-webkit-appearance:none;}
+.unit-assign-row select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;padding-right:26px;}
+.unit-assign-row input{text-align:center;}
+.common-area-row{display:grid;grid-template-columns:1fr 78px 78px auto;gap:6px;align-items:center;margin-bottom:6px;}
+.common-area-row input{
+  background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  padding:8px 10px;font-family:var(--font);font-size:13px;color:var(--text);
+  outline:none;width:100%;text-align:center;}
+.common-area-row input:first-child{text-align:left;}
+.common-area-row input:focus{border-color:var(--accent);}
+.col-header-row{display:grid;grid-template-columns:1fr 78px 78px auto;gap:6px;margin-bottom:4px;}
+.col-header-row span{font-size:9px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text3);text-align:center;}
+.col-header-row span:first-child{text-align:left;}
+
+/* ── LARGE MODE — PHASES ──────────────────────────────── */
+.phase-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.phase-card-header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);}
+.phase-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.phase-name-input{flex:1;background:transparent;border:none;font-family:var(--font-cond);font-size:15px;font-weight:700;color:var(--text);letter-spacing:0.03em;outline:none;}
+.phase-body{padding:12px 14px;}
+.phase-svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.phase-svc-btn{
+  display:flex;align-items:center;gap:7px;padding:9px 10px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all 0.15s;}
+.phase-svc-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+.phase-svc-btn.taken{opacity:0.35;cursor:not-allowed;}
+.phase-svc-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);flex-shrink:0;}
+.phase-svc-btn.active .phase-svc-dot{background:var(--accent);}
+
+/* ── LARGE MODE — PRICING ─────────────────────────────── */
+.phase-rate-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:10px;}
+.phase-rate-header{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg3);border-bottom:1px solid var(--border);}
+.phase-rate-name{font-family:var(--font-cond);font-size:14px;font-weight:700;color:var(--text);}
+.phase-rate-svcs{font-size:11px;color:var(--text3);margin-left:auto;text-align:right;}
+.phase-rate-body{padding:12px 14px;}
+.crew-est{font-size:12px;color:var(--text3);margin-top:6px;line-height:1.5;}
+.crew-est strong{color:var(--accent);}
+
+/* ── LARGE MODE — RESULTS ─────────────────────────────── */
+.l-metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.l-metric{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+.l-metric .lm-label{font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:3px;}
+.l-metric .lm-val{font-family:var(--font-cond);font-size:20px;font-weight:700;color:var(--text);letter-spacing:0.02em;}
+.l-metric .lm-val.gold{color:var(--accent);}
+.l-metric .lm-val.blue{color:var(--blue);}
+/* Phase result accordion */
+.phase-result-card{border-radius:12px;overflow:hidden;margin-bottom:10px;border:1px solid var(--border);}
+.phase-result-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;cursor:pointer;gap:12px;}
+.phase-result-hdr:active{opacity:0.8;}
+.ph-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0;}
+.ph-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.ph-name{font-family:var(--font-cond);font-size:15px;font-weight:700;color:var(--text);white-space:nowrap;}
+.ph-svcs{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ph-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.ph-days{font-size:11px;color:var(--text3);}
+.ph-cost{font-family:var(--font-cond);font-size:18px;font-weight:700;color:var(--accent);}
+.phase-result-body{padding:12px 14px;border-top:1px solid var(--border);}
+/* Delivery schedule */
+.delivery-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:10px;}
+.delivery-hdr{padding:10px 14px;display:flex;align-items:center;gap:8px;background:var(--accent-dim2);}
+.delivery-title{font-family:var(--font-cond);font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.04em;}
+.delivery-note{font-size:10px;color:var(--text3);margin-left:auto;text-align:right;}
+.delivery-body{padding:8px 14px;}
+/* Floor summary table */
+.floor-sum-table{width:100%;border-collapse:collapse;font-size:13px;}
+.floor-sum-table th{font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;}
+.floor-sum-table td{padding:8px 8px;border-bottom:1px solid var(--border);color:var(--text);}
+.floor-sum-table tr:last-child td{border-bottom:none;}
+.floor-sum-table .total-row td{font-weight:700;background:var(--accent-dim2);}
+</style>
+</head>
+<body>
+
+<!-- ══ MODE SELECTOR OVERLAY ══════════════════════════════════ -->
+<div class="mode-overlay" id="modeOverlay">
+  <div class="mo-logo">NorthCore <span>Co.</span></div>
+  <div class="mo-sub">Drywall &amp; Finish · Alberta</div>
+  <div class="mo-divider"></div>
+  <div class="mo-label">Select project type to begin</div>
+  <div class="mo-cards">
+    <div class="mo-card" onclick="setMode('small')">
+      <span class="mo-card-icon">🏠</span>
+      <div class="mo-card-title">Small Job</div>
+      <div class="mo-card-desc">Single homes, renos, individual units. Room-by-room entry.</div>
+    </div>
+    <div class="mo-card" onclick="setMode('large')">
+      <span class="mo-card-icon">🏗️</span>
+      <div class="mo-card-title">Large Project</div>
+      <div class="mo-card-desc">Multi-unit, apartments &amp; commercial. Floors, phases &amp; crew scaling.<br><br><em style="color:var(--accent);font-size:11px">Coming in Phase 2</em></div>
+    </div>
+  </div>
+  <div class="mo-footer">You can switch modes anytime from the header.</div>
+</div>
+
+<!-- ══ HEADER ═════════════════════════════════════════════════ -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="hdr-left">
+      <div class="logo">NorthCore <span>Co.</span></div>
+      <div class="header-sub">Quote Builder · Alberta</div>
+    </div>
+    <div class="hdr-actions">
+      <div class="mode-badge" id="modeBadge" onclick="openModeSelector()">🏠 Small</div>
+      <div class="hdr-icon-btn" onclick="saveProject()" title="Save project">💾</div>
+      <input type="file" id="loadFileInput" accept=".json" style="display:none" onchange="loadProject(event)">
+      <div class="hdr-icon-btn" onclick="document.getElementById('loadFileInput').click()" title="Load project">📂</div>
+      <div class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</div>
+    </div>
+  </div>
+</header>
+
+<!-- ══ NAV ════════════════════════════════════════════════════ -->
+<nav class="nav-tabs" id="navBar">
+  <!-- Small mode tabs -->
+  <div class="nav-tab s-tab active" data-pg="0">Services</div>
+  <div class="nav-tab s-tab" data-pg="1">Options</div>
+  <div class="nav-tab s-tab" data-pg="2">Rooms</div>
+  <div class="nav-tab s-tab" data-pg="3">Pricing</div>
+  <div class="nav-tab s-tab" data-pg="4">Results</div>
+  <div class="nav-tab s-tab" data-pg="5">Materials</div>
+  <!-- Large mode tabs (hidden until large mode active) -->
+  <div class="nav-tab l-tab hidden" data-pg="10">Project</div>
+  <div class="nav-tab l-tab hidden" data-pg="11">Unit Types</div>
+  <div class="nav-tab l-tab hidden" data-pg="12">Floors</div>
+  <div class="nav-tab l-tab hidden" data-pg="13">Phases</div>
+  <div class="nav-tab l-tab hidden" data-pg="1">Options</div>
+  <div class="nav-tab l-tab hidden" data-pg="15">Pricing</div>
+  <div class="nav-tab l-tab hidden" data-pg="16">Results</div>
+  <div class="nav-tab l-tab hidden" data-pg="5">Materials</div>
+</nav>
+
+<!-- ══ PAGE 0: SERVICES ═══════════════════════════════════════ -->
+<div class="page active" id="page0">
+  <div class="section">
+    <div class="section-title">Services for this job</div>
+    <div class="svc-grid" id="svcGrid">
+      <div class="svc-btn active" data-svc="insulation"><span class="dot"></span>Insulation</div>
+      <div class="svc-btn active" data-svc="poly"><span class="dot"></span>Poly / Vapour</div>
+      <div class="svc-btn active" data-svc="drywall"><span class="dot"></span>Drywall</div>
+      <div class="svc-btn active" data-svc="taping"><span class="dot"></span>Taping</div>
+      <div class="svc-btn active" data-svc="mudding"><span class="dot"></span>Mudding</div>
+      <div class="svc-btn" data-svc="painting"><span class="dot"></span>Painting</div>
+      <div class="svc-btn" data-svc="ceiling"><span class="dot"></span>Ceiling (⅝")</div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">Global settings</div>
+    <div class="card"><div class="card-body">
+      <div class="grid2">
+        <div class="field"><label>Default ceiling ht (ft)</label><input type="number" id="ceilHt" value="9" min="6" max="20" step="any" inputmode="decimal"></div>
+        <div class="field"><label>Waste / overage (%)</label><input type="number" id="wastePct" value="10" min="0" max="30" step="1" inputmode="decimal"></div>
+        <div class="field"><label>Bulkheads (lin. ft)</label><input type="number" id="bulkheads" value="0" min="0" step="any" inputmode="decimal"></div>
+        <div class="field"><label>Coffered ceiling (sq ft)</label><input type="number" id="coffered" value="0" min="0" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label>Archways / curved walls (count)</label><input type="number" id="arches" value="0" min="0" inputmode="numeric"></div>
+    </div></div>
+  </div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="openModeSelector()">← Mode</button>
+      <button class="btn btn-primary" onclick="goPage(1)">Next — Job Options →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 1: OPTIONS ════════════════════════════════════════ -->
+<div class="page" id="page1">
+  <div class="notice">Select options that apply to this job. These affect material quantities and the client quote summary.</div>
+  <div class="section">
+    <div class="section-title">Painting options</div>
+    <div class="card"><div class="card-body">
+      <div class="field"><label>Number of paint coats</label>
+        <div class="chip-group" id="grp_paintCoats">
+          <div class="chip" onclick="setChip('paintCoats',this,0)">None</div>
+          <div class="chip active" onclick="setChip('paintCoats',this,1)">1 Coat</div>
+          <div class="chip" onclick="setChip('paintCoats',this,2)">2 Coats</div>
+          <div class="chip" onclick="setChip('paintCoats',this,3)">3 Coats</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Finish / paint-ready level</label>
+        <div class="chip-group" id="grp_finishLevel">
+          <div class="chip" onclick="setChip('finishLevel',this,0)">None</div>
+          <div class="chip" onclick="setChip('finishLevel',this,3)">Level 3 — Textured</div>
+          <div class="chip active" onclick="setChip('finishLevel',this,4)">Level 4 — Paint Ready</div>
+          <div class="chip" onclick="setChip('finishLevel',this,5)">Level 5 — Premium</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Wall texture</label>
+        <div class="chip-multi-hint">Select all that apply — tap to toggle</div>
+        <div class="chip-group" id="grp_texture">
+          <div class="chip active" onclick="toggleChip('texture',this,'none')">None / Smooth</div>
+          <div class="chip" onclick="toggleChip('texture',this,'orange_peel')">Orange Peel</div>
+          <div class="chip" onclick="toggleChip('texture',this,'skip_trowel')">Skip Trowel</div>
+          <div class="chip" onclick="toggleChip('texture',this,'knockdown')">Knockdown</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Mudding &amp; finishing</div>
+    <div class="card"><div class="card-body">
+      <div class="field"><label>Number of mud coats</label>
+        <div class="chip-group" id="grp_mudCoats">
+          <div class="chip" onclick="setChip('mudCoats',this,0)">None</div>
+          <div class="chip" onclick="setChip('mudCoats',this,2)">2 Coats</div>
+          <div class="chip active" onclick="setChip('mudCoats',this,3)">3 Coats (standard)</div>
+          <div class="chip" onclick="setChip('mudCoats',this,4)">4 Coats (premium)</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Primer coat</label>
+        <div class="chip-group" id="grp_primer">
+          <div class="chip" onclick="setChip('primer',this,'none')">None</div>
+          <div class="chip active" onclick="setChip('primer',this,'yes')">Include primer coat</div>
+          <div class="chip" onclick="setChip('primer',this,'no')">No — client supplies</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Drywall board type</div>
+    <div class="card"><div class="card-body">
+      <div class="chip-multi-hint" style="margin-bottom:6px">Select all that apply — e.g. soundboard on some walls, moisture resistant on others</div>
+      <div class="chip-group" id="grp_dwType">
+        <div class="chip" onclick="toggleChip('dwType',this,'none')">None</div>
+        <div class="chip active" onclick="toggleChip('dwType',this,'standard')">Standard ½"</div>
+        <div class="chip" onclick="toggleChip('dwType',this,'moisture')">Moisture resistant</div>
+        <div class="chip" onclick="toggleChip('dwType',this,'fire')">Type X (fire rated)</div>
+        <div class="chip" onclick="toggleChip('dwType',this,'soundboard')">Soundboard</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Add-on services</div>
+    <div class="card"><div class="card-body">
+      <div class="field"><label>Caulking &amp; sealant</label>
+        <div class="chip-group" id="grp_caulk">
+          <div class="chip" onclick="setChip('caulk',this,'none')">None</div>
+          <div class="chip active" onclick="setChip('caulk',this,'no')">Not included</div>
+          <div class="chip" onclick="setChip('caulk',this,'yes')">Include caulking</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Trim / baseboard prep</label>
+        <div class="chip-group" id="grp_trim">
+          <div class="chip" onclick="setChip('trim',this,'none')">None</div>
+          <div class="chip active" onclick="setChip('trim',this,'no')">Not included</div>
+          <div class="chip" onclick="setChip('trim',this,'yes')">Include trim prep</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Fire-stop / acoustic caulk</label>
+        <div class="chip-group" id="grp_firestop">
+          <div class="chip" onclick="setChip('firestop',this,'none')">None</div>
+          <div class="chip active" onclick="setChip('firestop',this,'no')">Not included</div>
+          <div class="chip" onclick="setChip('firestop',this,'yes')">Include fire-stop</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+  <div class="app-footer">© 2026 NorthCore Drywall &amp; Finish Co. All rights reserved.</div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" id="optionsBackBtn" onclick="goPage(0)">← Back</button>
+      <button class="btn btn-primary" id="optionsNextBtn" onclick="goPage(2)">Next — Add Rooms →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 2: ROOMS ══════════════════════════════════════════ -->
+<div class="page" id="page2">
+  <div class="section">
+    <div class="section-title">Rooms / zones</div>
+    <div id="roomList"></div>
+    <button class="btn-add" onclick="addRoom()">+ Add room / zone</button>
+  </div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="goPage(1)">← Options</button>
+      <button class="btn btn-primary" onclick="goPage(3)">Next — Pricing →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 3: PRICING ════════════════════════════════════════ -->
+<div class="page" id="page3">
+  <div class="section">
+    <div class="section-title">Pricing method</div>
+    <div class="price-tabs">
+      <div class="price-tab active" onclick="setPriceMode('sqft-flat',this)">Flat $/sq ft</div>
+      <div class="price-tab" onclick="setPriceMode('sqft-svc',this)">By service</div>
+      <div class="price-tab" onclick="setPriceMode('markup',this)">Hrs × rate</div>
+    </div>
+    <div class="card" id="pricingFlat"><div class="card-body">
+      <div class="field"><label>Labour rate ($/sq ft)</label><input type="number" id="flatRate" value="3.50" step="0.10" min="0" inputmode="decimal"></div>
+    </div></div>
+    <div class="card hidden" id="pricingSvc"><div class="card-body">
+      <div class="grid2">
+        <div class="field"><label>Insulation ($/sq ft)</label><input type="number" id="rateIns" value="0.80" step="0.05" inputmode="decimal"></div>
+        <div class="field"><label>Poly / barrier ($/sq ft)</label><input type="number" id="ratePoly" value="0.20" step="0.05" inputmode="decimal"></div>
+        <div class="field"><label>Drywall ($/sq ft)</label><input type="number" id="rateDW" value="1.10" step="0.05" inputmode="decimal"></div>
+        <div class="field"><label>Taping ($/sq ft)</label><input type="number" id="rateTape" value="0.55" step="0.05" inputmode="decimal"></div>
+        <div class="field"><label>Mudding ($/sq ft)</label><input type="number" id="rateMud" value="0.55" step="0.05" inputmode="decimal"></div>
+        <div class="field"><label>Painting ($/sq ft)</label><input type="number" id="ratePaint" value="0.90" step="0.05" inputmode="decimal"></div>
+      </div>
+    </div></div>
+    <div class="card hidden" id="pricingMarkup"><div class="card-body">
+      <div class="grid2">
+        <div class="field"><label>Labour rate ($/hr)</label><input type="number" id="labourHr" value="65" step="5" min="0" inputmode="decimal"></div>
+        <div class="field"><label>Estimated hours</label><input type="number" id="estHrs" value="40" step="1" min="0" inputmode="decimal"></div>
+      </div>
+    </div></div>
+  </div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="goPage(2)">← Rooms</button>
+      <button class="btn btn-primary" onclick="calculate()">Calculate Quote →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 4: RESULTS ════════════════════════════════════════ -->
+<div class="page" id="page4">
+  <div id="resultsEmpty" class="empty">
+    <div class="empty-icon">📋</div>
+    <div>No quote calculated yet.<br>Fill in services, rooms, and pricing first.</div>
+  </div>
+  <div id="resultsContent" class="hidden">
+    <div class="view-toggle">
+      <div class="view-btn active" onclick="setView('internal',this)">Internal</div>
+      <div class="view-btn" onclick="setView('client',this)">Client Quote</div>
+    </div>
+    <div class="dl-row">
+      <div class="dl-btn word" onclick="downloadDoc('word')">📄 Word</div>
+      <div class="dl-btn pdf" onclick="downloadDoc('pdf')">🖨 Print/PDF</div>
+      <div class="dl-btn drive" onclick="saveToGDrive()">☁️ Drive</div>
+    </div>
+    <div id="viewInternal">
+      <div class="metric-grid" id="metricsRow"></div>
+      <div class="result-section"><div class="result-section-title">Area by room</div>
+        <div class="table-scroll"><table class="area-table" id="areaTable"></table></div></div>
+      <div class="result-section"><div class="result-section-title">Material list</div><div id="matList"></div></div>
+      <div class="result-section"><div class="result-section-title">Labour breakdown</div><div class="quote-card" id="labourCard"></div></div>
+    </div>
+    <div id="viewClient" class="hidden">
+      <div class="notice">Client-facing summary. No internal rates shown. Download as Word to edit, or Print to PDF to share.</div>
+      <div class="quote-card" id="clientCard"></div>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn btn-ghost" onclick="goPage(0);resetResults()">Start new quote</button>
+    </div>
+  </div>
+  <div class="app-footer">© 2026 NorthCore Drywall &amp; Finish Co. All rights reserved.</div>
+</div>
+
+<!-- ══ PAGE 5: MATERIALS ══════════════════════════════════════ -->
+<div class="page" id="page5">
+  <div class="notice">View and edit your materials library. Changes take effect on the next calculated quote. Tap a category header to expand/collapse.</div>
+  <div id="matLibContent"></div>
+  <div class="app-footer">© 2026 NorthCore Drywall &amp; Finish Co. All rights reserved.</div>
+</div>
+
+<!-- ══ PAGE 10: PROJECT INFO (large) ════════════════════════ -->
+<div class="page" id="page10">
+  <div class="section">
+    <div class="section-title">Project information</div>
+    <div class="card"><div class="card-body">
+      <div class="field"><label>Project name</label><input type="text" id="l_projName" placeholder="e.g. Riverview Apartments Phase 1"></div>
+      <div class="field"><label>Client / developer</label><input type="text" id="l_client" placeholder="Client or developer name"></div>
+      <div class="field"><label>Site address</label><input type="text" id="l_address" placeholder="123 Main St, Calgary, AB"></div>
+      <div class="grid2">
+        <div class="field"><label>Default ceiling ht (ft)</label><input type="number" id="l_ceilHt" value="9" step="any" inputmode="decimal"></div>
+        <div class="field"><label>Waste / overage (%)</label><input type="number" id="l_wastePct" value="10" step="1" min="0" max="30"></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Project notes</div>
+    <div class="card"><div class="card-body">
+      <textarea id="l_notes" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 12px;font-family:var(--font);font-size:14px;color:var(--text);outline:none;resize:vertical;min-height:80px;line-height:1.5;" placeholder="Scope notes, spec references, exclusions…"></textarea>
+    </div></div>
+  </div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="openModeSelector()">← Mode</button>
+      <button class="btn btn-primary" onclick="goLarge(11)">Next — Unit Types →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 11: UNIT TYPES (large) ══════════════════════════ -->
+<div class="page" id="page11">
+  <div class="notice">Define each unit type once. Name it, add its rooms and dimensions. On the next page you assign how many of each exist per floor.</div>
+  <div id="tmplList"></div>
+  <button class="btn-add" style="margin-top:0" onclick="addTemplate()">+ Add unit type</button>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="goLarge(10)">← Project</button>
+      <button class="btn btn-primary" onclick="goLarge(12)">Next — Floors →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 12: FLOORS (large) ══════════════════════════════ -->
+<div class="page" id="page12">
+  <div class="notice">Add each floor or level. Assign unit types with a count, and add common areas (lobbies, corridors, stairwells) as direct sq ft.</div>
+  <div id="floorList"></div>
+  <button class="btn-add" style="margin-top:0" onclick="addFloor()">+ Add floor / level</button>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="goLarge(11)">← Unit Types</button>
+      <button class="btn btn-primary" onclick="goLarge(13)">Next — Phases →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 13: PHASES (large) ══════════════════════════════ -->
+<div class="page" id="page13">
+  <div class="notice">Assign services to phases. Each service can only belong to one phase. This drives the delivery schedule and per-phase labour costs.</div>
+  <div id="phaseList"></div>
+  <div id="addPhaseBtnWrap"><button class="btn-add" style="margin-top:0" onclick="addPhase()">+ Add phase (max 4)</button></div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="goLarge(12)">← Floors</button>
+      <button class="btn btn-primary" onclick="goLarge(1)">Next — Job Options →</button>
+    </div>
+  </div>
+</div>
+
+<!-- page 1 (Options) is shared — bottom-cta handled dynamically -->
+
+<!-- ══ PAGE 15: PRICING (large) ══════════════════════════════ -->
+<div class="page" id="page15">
+  <div class="section">
+    <div class="section-title">Crew configuration</div>
+    <div class="card"><div class="card-body">
+      <div class="grid2">
+        <div class="field"><label>Crew size (workers)</label><input type="number" id="l_crewSize" value="3" min="1" max="30" inputmode="numeric"></div>
+        <div class="field"><label>Crew output (sq ft / day)</label><input type="number" id="l_dailyOutput" value="2400" step="100" min="100" inputmode="decimal"></div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px;">Daily output is total crew capacity. Used to estimate schedule days per phase.</div>
+    </div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Labour rate per phase</div>
+    <div id="phaseRateCards"></div>
+  </div>
+  <div style="height:80px"></div>
+  <div class="bottom-cta">
+    <div class="cta-row">
+      <button class="btn btn-back" onclick="goLarge(1)">← Options</button>
+      <button class="btn btn-primary" onclick="calcLarge()">Calculate Project →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 16: RESULTS (large) ══════════════════════════════ -->
+<div class="page" id="page16">
+  <div id="lResultsEmpty" class="empty">
+    <div class="empty-icon">🏗️</div>
+    <div>No quote yet.<br>Complete unit types, floors, phases &amp; pricing first.</div>
+  </div>
+  <div id="lResultsContent" class="hidden">
+    <div class="dl-row">
+      <div class="dl-btn word" onclick="downloadLargeDoc('word')">📄 Word</div>
+      <div class="dl-btn pdf" onclick="downloadLargeDoc('pdf')">🖨 Print/PDF</div>
+      <div class="dl-btn drive" onclick="saveLargeToGDrive()">☁️ Drive</div>
+    </div>
+    <div class="l-metric-grid" id="lMetrics"></div>
+    <div class="result-section"><div class="result-section-title">Phase breakdown</div><div id="lPhaseResults"></div></div>
+    <div class="result-section"><div class="result-section-title">Delivery schedule</div><div id="lDelivery"></div></div>
+    <div class="result-section"><div class="result-section-title">Floor summary</div>
+      <div class="table-scroll"><table class="floor-sum-table" id="lFloorTable"></table></div></div>
+    <div style="margin-top:16px"><button class="btn btn-ghost" onclick="goLarge(10)">← Back to project info</button></div>
+  </div>
+  <div class="app-footer">© 2026 NorthCore Drywall &amp; Finish Co. All rights reserved.</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+let projectMode  = 'small';
+let darkMode     = true;
+let activeSvcs   = new Set(['insulation','poly','drywall','taping','mudding']);
+let priceMode    = 'sqft-flat';
+let roomCounter  = 0;
+let currentView  = 'internal';
+let lastResult   = null;
+let _gdriveToken = null;
+
+let jobOptions = {
+  paintCoats:  1,
+  finishLevel: 4,
+  texture:     new Set(['none']),
+  mudCoats:    3,
+  primer:      'yes',
+  caulk:       'no',
+  trim:        'no',
+  firestop:    'no',
+  dwType:      new Set(['standard']),
+};
+
+// ══════════════════════════════════════════════════════════════
+// MATERIALS DATABASE
+// ══════════════════════════════════════════════════════════════
+let materialsDB = {
+  insulation:[
+    {id:'ins_r20', name:'Batt insulation R20 (ext. walls)',    unit:'bags',             coverage:47,   coverageLabel:'sq ft / bag',    type:'area'},
+    {id:'ins_r40', name:'Batt insulation R40 (floor / attic)', unit:'bags',             coverage:40,   coverageLabel:'sq ft / bag',    type:'area'},
+    {id:'ins_pins',name:'Stapler pins',                        unit:'boxes',            coverage:50,   coverageLabel:'sq ft / box',    type:'area'},
+  ],
+  poly:[
+    {id:'poly_sh', name:'6 mil poly sheeting',    unit:'rolls (500 sq ft ea)', coverage:500, coverageLabel:'sq ft / roll', type:'area'},
+    {id:'poly_ac', name:'Acoustical sealant',      unit:'tubes',               coverage:300, coverageLabel:'sq ft / tube', type:'area'},
+    {id:'poly_tp', name:'Acoustic tape / staples', unit:'rolls',               coverage:200, coverageLabel:'sq ft / roll', type:'area'},
+  ],
+  drywall:[
+    {id:'dw_half', name:'Drywall 4×8 ½" sheets',              unit:'sheets',        coverage:32,  coverageLabel:'sq ft / sheet',      type:'sheets'},
+    {id:'dw_ceil', name:'Drywall 4×8 ⅝" ceiling sheets',      unit:'sheets',        coverage:32,  coverageLabel:'sq ft / sheet',      type:'sheets_ceil'},
+    {id:'dw_s125', name:'Drywall screws 1¼" coarse (walls)',   unit:'pcs',           screwsPerSheet:32, coverageLabel:'screws / sheet', type:'screws_wall'},
+    {id:'dw_s162', name:'Drywall screws 1⅝" coarse (ceiling)', unit:'pcs',           screwsPerSheet:40, coverageLabel:'screws / sheet', type:'screws_ceil'},
+    {id:'dw_corn', name:'Corner bead (metal)',                 unit:'sticks (8 ft)', coverage:8,   coverageLabel:'lin ft / stick',     type:'linear'},
+    {id:'dw_nail', name:'Ring shank nails',                    unit:'lbs',           coverage:33,  coverageLabel:'sheets / lb',        type:'nails'},
+    {id:'dw_arch', name:'Flexible arch bead',                  unit:'pcs',           screwsPerSheet:2, coverageLabel:'pcs / arch',     type:'arch'},
+  ],
+  taping:[
+    {id:'tape_p', name:'Paper tape', unit:'rolls (300 ft ea)', coverage:300, coverageLabel:'sq ft / roll', type:'area'},
+    {id:'tape_m', name:'Mesh tape',  unit:'rolls',             coverage:500, coverageLabel:'sq ft / roll', type:'area'},
+  ],
+  mudding:[
+    {id:'mud_ap',   name:'All-purpose premix (4.5 gal)',   unit:'pails',   coverage:300,  coverageLabel:'sq ft / pail',   type:'area_mud'},
+    {id:'mud_top',  name:'Topping compound (lightweight)', unit:'pails',   coverage:500,  coverageLabel:'sq ft / pail',   type:'area_mud'},
+    {id:'mud_45',   name:'Setting compound 45-min',        unit:'bags',    coverage:1000, coverageLabel:'sq ft / bag',    type:'area_mud'},
+    {id:'mud_sand', name:'Sanding screens / pads',         unit:'packs',   coverage:200,  coverageLabel:'sq ft / pack',   type:'area'},
+    {id:'mud_pri',  name:'Drywall primer / sealer',        unit:'gallons', coverage:400,  coverageLabel:'sq ft / gallon', type:'area_mud'},
+  ],
+  painting:[
+    {id:'paint_c1', name:'Interior latex – coat 1', unit:'gallons', coverage:350, coverageLabel:'sq ft / gallon', type:'area_paint'},
+    {id:'paint_c2', name:'Interior latex – coat 2', unit:'gallons', coverage:350, coverageLabel:'sq ft / gallon', type:'area_paint'},
+    {id:'paint_c3', name:'Interior latex – coat 3', unit:'gallons', coverage:350, coverageLabel:'sq ft / gallon', type:'area_paint'},
+    {id:'paint_rol',name:'Roller covers ½" nap',    unit:'packs',   coverage:500, coverageLabel:'sq ft / pack',   type:'area'},
+    {id:'paint_br', name:'Paint brushes (2" & 3")', unit:'set',     fixed:2,                                       type:'fixed'},
+    {id:'paint_tp', name:"Painter's tape",          unit:'rolls',   coverage:600, coverageLabel:'sq ft / roll',   type:'area'},
+  ],
+  general:[
+    {id:'gen_drop', name:'Drop cloths',    unit:'pcs',   fixed:4, type:'fixed'},
+    {id:'gen_mix',  name:'Mixing paddles', unit:'pcs',   fixed:2, type:'fixed'},
+    {id:'gen_blade',name:'Utility blades', unit:'boxes', fixed:2, type:'fixed'},
+  ]
+};
+
+const SVC_LABELS = {
+  insulation:'Insulation', poly:'Poly / Vapour Barrier', drywall:'Drywall',
+  taping:'Taping', mudding:'Mudding', painting:'Painting',
+  ceiling:'Ceiling (⅝")', general:'General'
+};
+
+// ══════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════
+function getMat(id){
+  for(const list of Object.values(materialsDB)){
+    const m=list.find(x=>x.id===id);
+    if(m)return m;
+  }
+  return null;
+}
+function fmtArea(n){
+  if(!n||n===0)return '0';
+  const r=Math.round(n*100)/100;
+  if(r%1===0)return r.toLocaleString();
+  return r.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
+}
+function gv(id){return parseFloat(document.getElementById(id)?.value)||0;}
+
+// ══════════════════════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════════════════════
+function toggleTheme(){
+  darkMode=!darkMode;
+  document.documentElement.setAttribute('data-theme',darkMode?'dark':'light');
+  document.getElementById('themeToggle').textContent=darkMode?'🌙':'☀️';
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODE SELECTOR
+// ══════════════════════════════════════════════════════════════
+function setMode(mode){
+  projectMode=mode;
+  document.getElementById('modeOverlay').classList.add('gone');
+  const badge=document.getElementById('modeBadge');
+  const isSmall=mode==='small';
+  badge.textContent=isSmall?'🏠 Small':'🏗️ Large';
+  badge.className='mode-badge'+(isSmall?'':' large-mode');
+  // Show/hide correct nav tabs
+  document.querySelectorAll('.s-tab').forEach(t=>t.classList.toggle('hidden',!isSmall));
+  document.querySelectorAll('.l-tab').forEach(t=>t.classList.toggle('hidden',isSmall));
+  // Navigate to correct start page
+  goPage(isSmall?0:10);
+  localStorage.setItem('nc_mode',mode);
+  // Wire options page Next button based on mode
+  _updateOptionsNext();
+}
+function openModeSelector(){
+  document.getElementById('modeOverlay').classList.remove('gone');
+}
+function _updateOptionsNext(){
+  const nextBtn=document.getElementById('optionsNextBtn');
+  const backBtn=document.getElementById('optionsBackBtn');
+  if(projectMode==='small'){
+    if(nextBtn){nextBtn.textContent='Next — Add Rooms →';nextBtn.onclick=()=>goPage(2);}
+    if(backBtn){backBtn.textContent='← Services';backBtn.onclick=()=>goPage(0);}
+  } else {
+    if(nextBtn){nextBtn.textContent='Next — Pricing →';nextBtn.onclick=()=>goPage(15);}
+    if(backBtn){backBtn.textContent='← Phases';backBtn.onclick=()=>goPage(13);}
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════════════════════
+function goPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('page'+n);
+  if(pg)pg.classList.add('active');
+  // Update active tab — match data-pg attribute in visible tabs
+  document.querySelectorAll('.nav-tab').forEach(t=>{
+    t.classList.toggle('active', !t.classList.contains('hidden') && t.dataset.pg==n);
+  });
+  window.scrollTo(0,0);
+}
+function goTab(i){goPage(i);}      // alias for small mode buttons
+function goLarge(n){goPage(n);}    // alias for large mode buttons
+
+// ══════════════════════════════════════════════════════════════
+// SERVICES
+// ══════════════════════════════════════════════════════════════
+document.querySelectorAll('.svc-btn').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const s=el.dataset.svc;
+    if(activeSvcs.has(s)){activeSvcs.delete(s);el.classList.remove('active');}
+    else{activeSvcs.add(s);el.classList.add('active');}
+  });
+});
+
+// ══════════════════════════════════════════════════════════════
+// CHIPS
+// ══════════════════════════════════════════════════════════════
+function setChip(key,el,val){
+  const grp=document.getElementById('grp_'+key);
+  if(grp)grp.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  jobOptions[key]=val;
+}
+function toggleChip(key,el,val){
+  const opts=jobOptions[key];
+  if(!(opts instanceof Set))return;
+  const grp=document.getElementById('grp_'+key);
+  const chips=grp?[...grp.querySelectorAll('.chip')]:[];
+  if(val==='none'){
+    opts.clear();opts.add('none');
+    chips.forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+  } else {
+    opts.delete('none');
+    const noneChip=chips.find(c=>c.getAttribute('onclick')&&c.getAttribute('onclick').includes("'none'"));
+    if(noneChip)noneChip.classList.remove('active');
+    if(opts.has(val)){
+      opts.delete(val);el.classList.remove('active');
+      if(opts.size===0){opts.add('none');if(noneChip)noneChip.classList.add('active');}
+    } else {
+      opts.add(val);el.classList.add('active');
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// PRICE MODE
+// ══════════════════════════════════════════════════════════════
+function setPriceMode(mode,el){
+  priceMode=mode;
+  document.querySelectorAll('.price-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pricingFlat').classList.toggle('hidden',mode!=='sqft-flat');
+  document.getElementById('pricingSvc').classList.toggle('hidden',mode!=='sqft-svc');
+  document.getElementById('pricingMarkup').classList.toggle('hidden',mode!=='markup');
+}
+
+// ══════════════════════════════════════════════════════════════
+// ROOMS
+// ══════════════════════════════════════════════════════════════
+function addRoom(preset){
+  const id=++roomCounter;
+  const p=preset||{};
+  const div=document.createElement('div');
+  div.className='room-card';
+  div.id='room-'+id;
+  div.innerHTML=`
+<div class="room-header">
+  <input class="rname" type="text" placeholder="ROOM NAME" value="${p.name||''}">
+  <button class="btn-danger-ghost" onclick="document.getElementById('room-${id}').remove()">Remove</button>
+</div>
+<div class="room-body">
+  <div class="grid2" style="margin-bottom:10px">
+    <div class="field"><label>Length (ft)</label><input class="rlen" type="number" placeholder="0" value="${p.l||''}" min="0" step="any" inputmode="decimal"></div>
+    <div class="field"><label>Width (ft)</label><input class="rwid" type="number" placeholder="0" value="${p.w||''}" min="0" step="any" inputmode="decimal"></div>
+    <div class="field"><label>Ceiling ht (ft)</label><input class="rht" type="number" placeholder="Default" value="${p.h||''}" min="0" step="any" inputmode="decimal"></div>
+    <div class="field"><label>Exterior walls</label><input class="rext" type="number" value="${p.extWalls!=null?p.extWalls:2}" min="0" max="4" inputmode="numeric"></div>
+  </div>
+  <div class="divider"></div>
+  <div class="mini-label" style="margin-bottom:6px">Custom walls (optional — overrides auto-calc)</div>
+  <div class="walls-list-${id}"></div>
+  <button class="btn-add" style="margin-bottom:12px" onclick="addWall(${id})">+ Add custom wall</button>
+  <div class="divider"></div>
+  <div class="mini-label" style="margin-bottom:6px">Openings / exemptions</div>
+  <div class="openings-list-${id}"></div>
+  <button class="btn-add" onclick="addOpening(${id})">+ Add opening / exemption</button>
+</div>`;
+  document.getElementById('roomList').appendChild(div);
+  if(p.walls)p.walls.forEach(w=>addWall(id,w));
+  if(p.openings)p.openings.forEach(o=>addOpening(id,o));
+}
+
+function addWall(roomId,preset){
+  const c=document.querySelector('.walls-list-'+roomId);if(!c)return;
+  const d=document.createElement('div');d.className='wall-item';const p=preset||{};
+  d.innerHTML=`
+<div class="wall-top">
+  <input class="wname" type="text" placeholder="Wall name (e.g. North wall)" value="${p.name||''}">
+  <button class="btn-danger-ghost btn-sm" onclick="this.closest('.wall-item').remove()">✕</button>
+</div>
+<div class="wall-dims">
+  <div><div class="mini-label">Length (ft)</div><input class="wlen" type="number" placeholder="0" value="${p.length||''}" min="0" step="any" inputmode="decimal"></div>
+  <div><div class="mini-label">Height (ft)</div><input class="wht" type="number" placeholder="Default" value="${p.height||''}" min="0" step="any" inputmode="decimal"></div>
+  <div><div class="mini-label">Type</div><select class="wext"><option value="ext" ${p.isExt?'selected':''}>Exterior</option><option value="int" ${!p.isExt?'selected':''}>Interior</option></select></div>
+</div>`;
+  c.appendChild(d);
+}
+
+function addOpening(roomId,preset){
+  const c=document.querySelector('.openings-list-'+roomId);if(!c)return;
+  const d=document.createElement('div');d.className='opening-item';const p=preset||{};
+  const typeOpts=['all','drywall','insulation','taping','mudding','painting']
+    .map(t=>`<option value="${t}" ${p.type===t?'selected':''}>${t==='all'?'All services':t.charAt(0).toUpperCase()+t.slice(1)}</option>`).join('');
+  d.innerHTML=`
+<div class="opening-top">
+  <input class="oname" type="text" placeholder="Opening name (e.g. Garage door)" value="${p.name||''}">
+  <button class="btn-danger-ghost btn-sm" onclick="this.closest('.opening-item').remove()">✕</button>
+</div>
+<div class="opening-dims">
+  <div><div class="mini-label">Width (ft)</div><input class="ow" type="number" placeholder="0" value="${p.width||''}" min="0" step="any" inputmode="decimal"></div>
+  <div><div class="mini-label">Height (ft)</div><input class="oh" type="number" placeholder="0" value="${p.height||''}" min="0" step="any" inputmode="decimal"></div>
+  <div class="opening-exempt"><div class="mini-label">Exempt from</div><select class="otype">${typeOpts}</select></div>
+</div>
+<div class="partial-ins">
+  <span>Partial ins. area (sq ft):</span>
+  <input class="oins" type="number" placeholder="0" value="${p.insPartial||''}" min="0" step="any" inputmode="decimal">
+  <span style="font-size:10px;color:var(--text3)">(header/sides)</span>
+</div>`;
+  c.appendChild(d);
+}
+
+// ══════════════════════════════════════════════════════════════
+// CALCULATE
+// ══════════════════════════════════════════════════════════════
+function calculate(){
+  const defaultH=gv('ceilHt')||9;
+  const wastePct=gv('wastePct');
+  const wf=1+(wastePct/100);
+  const mudWf=1+((wastePct+5)/100);
+  const coffered=gv('coffered');
+  const bulkheads=gv('bulkheads');
+  const arches=gv('arches');
+
+  let totalWall=0,totalExt=0,totalFloor=0;
+  let dedAll=0,dedDW=0,dedIns=0,dedTape=0,dedMud=0,dedPaint=0,insPartial=0;
+  let roomSummaries=[];
+
+  document.querySelectorAll('#roomList .room-card').forEach(el=>{
+    const name=el.querySelector('.rname').value||'Room';
+    const l=parseFloat(el.querySelector('.rlen').value)||0;
+    const w=parseFloat(el.querySelector('.rwid').value)||0;
+    const h=parseFloat(el.querySelector('.rht').value)||defaultH;
+    const ext=parseInt(el.querySelector('.rext').value)||0;
+    let rWall=0,rExt=0,rFloor=0;
+    const wallItems=el.querySelectorAll('.wall-item');
+    if(wallItems.length>0){
+      wallItems.forEach(wi=>{
+        const wl=parseFloat(wi.querySelector('.wlen').value)||0;
+        const wh=parseFloat(wi.querySelector('.wht').value)||h;
+        const isExt=wi.querySelector('.wext').value==='ext';
+        const area=wl*wh;
+        rWall+=area;
+        if(isExt)rExt+=area;
+      });
+    } else if(l>0&&w>0){
+      const perim=2*(l+w);
+      rWall=perim*h;
+      rExt=rWall*(ext/4);
+    }
+    if(l>0&&w>0)rFloor=l*w;
+    let rDedAll=0,rIns=0;
+    el.querySelectorAll('.opening-item').forEach(oi=>{
+      const ow=parseFloat(oi.querySelector('.ow').value)||0;
+      const oh=parseFloat(oi.querySelector('.oh').value)||0;
+      const oArea=ow*oh;
+      const otype=oi.querySelector('.otype').value;
+      const oIns=parseFloat(oi.querySelector('.oins').value)||0;
+      if(otype==='all'){dedAll+=oArea;rDedAll+=oArea;}
+      else if(otype==='drywall')dedDW+=oArea;
+      else if(otype==='insulation')dedIns+=oArea;
+      else if(otype==='taping')dedTape+=oArea;
+      else if(otype==='mudding')dedMud+=oArea;
+      else if(otype==='painting')dedPaint+=oArea;
+      if(oIns>0){insPartial+=oIns;rIns+=oIns;}
+    });
+    totalWall+=rWall;totalExt+=rExt;totalFloor+=rFloor;
+    roomSummaries.push({name,wall:rWall,ext:rExt,floor:rFloor,ded:rDedAll,insPartial:rIns});
+  });
+
+  if(totalFloor<=0&&totalWall<=0){alert('Add at least one room with dimensions.');return;}
+
+  const netWall=Math.max(0,totalWall-dedAll);
+  const netExt=Math.max(0,totalExt-(dedAll*(totalExt/(totalWall||1))));
+  const dwArea=Math.max(0,netWall+totalFloor-dedDW);
+  const insArea=Math.max(0,netExt+totalFloor-dedIns)+insPartial;
+  const tapeArea=Math.max(0,netWall+totalFloor-dedAll-dedTape);
+  const mudArea=Math.max(0,netWall+totalFloor-dedAll-dedMud);
+  const paintArea=Math.max(0,netWall+totalFloor-dedAll-dedPaint);
+  const billable=netWall+totalFloor;
+
+  const wallSheets=Math.ceil((dwArea+coffered)*wf/32);
+  const bkhdSheets=Math.ceil(bulkheads*2*wf/32);
+  const totalSheets=wallSheets+bkhdSheets;
+  const ceilSheets=activeSvcs.has('ceiling')?Math.ceil(totalFloor*wf/32):0;
+  const sW=getMat('dw_s125');const sC=getMat('dw_s162');
+  const screws_125=Math.ceil(totalSheets*(sW?.screwsPerSheet||32)*wf);
+  const screws_162=ceilSheets>0?Math.ceil(ceilSheets*(sC?.screwsPerSheet||40)*wf):0;
+  const mudMult=(jobOptions.mudCoats||3)/3;
+
+  // ── MATERIALS ──────────────────────────────────────────────
+  const materials=[];
+
+  if(activeSvcs.has('insulation')){
+    const insExt=Math.max(0,netExt-dedIns);
+    const r20=getMat('ins_r20'),r40=getMat('ins_r40'),pins=getMat('ins_pins');
+    materials.push({cat:'Insulation',name:r20.name,qty:Math.ceil(insExt*wf/r20.coverage),unit:r20.unit,detail:`Ext. wall area: ${fmtArea(insExt)} sq ft`});
+    materials.push({cat:'Insulation',name:r40.name,qty:Math.ceil(totalFloor*wf/r40.coverage),unit:r40.unit,detail:`Floor area: ${fmtArea(totalFloor)} sq ft`});
+    if(insPartial>0)materials.push({cat:'Insulation',name:'Partial opening insulation',qty:Math.ceil(insPartial*wf/47),unit:'bags',detail:`Headers/sides: ${fmtArea(insPartial)} sq ft`});
+    materials.push({cat:'Insulation',name:pins.name,qty:Math.ceil(insArea*wf/pins.coverage),unit:pins.unit});
+  }
+  if(activeSvcs.has('poly')){
+    const pArea=Math.max(0,netExt+totalFloor-dedIns);
+    const ps=getMat('poly_sh'),pa=getMat('poly_ac'),pt=getMat('poly_tp');
+    materials.push({cat:'Poly / Vapour',name:ps.name,qty:Math.ceil(pArea*wf/ps.coverage),unit:ps.unit,detail:`Area: ${fmtArea(pArea)} sq ft`});
+    materials.push({cat:'Poly / Vapour',name:pa.name,qty:Math.ceil(pArea*wf/pa.coverage),unit:pa.unit});
+    materials.push({cat:'Poly / Vapour',name:pt.name,qty:Math.ceil(pArea*wf/pt.coverage),unit:pt.unit});
+  }
+  if(activeSvcs.has('drywall')){
+    const dh=getMat('dw_half'),dc=getMat('dw_ceil'),corn=getMat('dw_corn'),nail=getMat('dw_nail');
+    const dwTypeSet=jobOptions.dwType instanceof Set?jobOptions.dwType:new Set([jobOptions.dwType]);
+    const dwTypeArr=[...dwTypeSet].filter(t=>t!=='none'&&t!=='standard');
+    const dwTypeNote=dwTypeArr.length>0?' ('+dwTypeArr.map(t=>({moisture:'moisture resistant',fire:'Type X',soundboard:'soundboard'}[t]||t)).join(' + ')+')':'';
+    materials.push({cat:'Drywall',name:dh.name+dwTypeNote,qty:totalSheets,unit:dh.unit,detail:`Net area: ${fmtArea(dwArea)} sq ft`});
+    if(ceilSheets>0)materials.push({cat:'Drywall',name:dc.name,qty:ceilSheets,unit:dc.unit,detail:`Ceiling area: ${fmtArea(totalFloor)} sq ft`});
+    materials.push({cat:'Drywall',name:'Drywall screws 1¼" coarse (walls)',qty:screws_125,unit:'pcs',detail:`≈ ${sW?.screwsPerSheet||32} per sheet × ${totalSheets} sheets`});
+    if(ceilSheets>0)materials.push({cat:'Drywall',name:'Drywall screws 1⅝" coarse (ceiling)',qty:screws_162,unit:'pcs',detail:`≈ ${sC?.screwsPerSheet||40} per sheet × ${ceilSheets} sheets`});
+    materials.push({cat:'Drywall',name:corn.name,qty:Math.ceil((Math.sqrt(totalFloor)*4+bulkheads)*wf/8),unit:corn.unit});
+    materials.push({cat:'Drywall',name:nail.name,qty:parseFloat((totalSheets*0.03*wf).toFixed(1)),unit:nail.unit});
+    if(arches>0){const arch=getMat('dw_arch');materials.push({cat:'Drywall',name:arch.name,qty:arches*2,unit:arch.unit});}
+  }
+  if(activeSvcs.has('taping')){
+    const tp=getMat('tape_p'),tm=getMat('tape_m');
+    materials.push({cat:'Taping',name:tp.name,qty:Math.ceil(tapeArea*wf/tp.coverage),unit:tp.unit,detail:`Net: ${fmtArea(tapeArea)} sq ft`});
+    materials.push({cat:'Taping',name:tm.name,qty:Math.ceil(tapeArea*wf/tm.coverage),unit:tm.unit});
+  }
+  if(activeSvcs.has('mudding')){
+    const ap=getMat('mud_ap'),top=getMat('mud_top'),m45=getMat('mud_45'),sand=getMat('mud_sand'),pri=getMat('mud_pri');
+    materials.push({cat:'Mudding',name:ap.name,qty:Math.ceil(mudArea*mudWf*mudMult/ap.coverage),unit:ap.unit,detail:`Net: ${fmtArea(mudArea)} sq ft, ${jobOptions.mudCoats} coats`});
+    materials.push({cat:'Mudding',name:top.name,qty:Math.ceil(mudArea*mudWf*mudMult/top.coverage),unit:top.unit});
+    materials.push({cat:'Mudding',name:m45.name,qty:Math.max(1,Math.ceil(mudArea/1000)),unit:m45.unit});
+    materials.push({cat:'Mudding',name:sand.name,qty:Math.ceil(mudArea/sand.coverage),unit:sand.unit});
+    if(jobOptions.primer==='yes')materials.push({cat:'Mudding',name:pri.name,qty:Math.ceil(mudArea*mudWf/pri.coverage),unit:pri.unit});
+  }
+  if(activeSvcs.has('painting')){
+    const coats=jobOptions.paintCoats||0;
+    const coatMats=[null,getMat('paint_c1'),getMat('paint_c2'),getMat('paint_c3')];
+    for(let c=1;c<=coats;c++){
+      const mc=coatMats[c]||getMat('paint_c1');
+      materials.push({cat:'Painting',name:mc.name,qty:Math.ceil(paintArea*mudWf/mc.coverage),unit:mc.unit,detail:c===1?`Net: ${fmtArea(paintArea)} sq ft`:''});
+    }
+    const textureSet=jobOptions.texture instanceof Set?jobOptions.texture:new Set([jobOptions.texture]);
+    [...textureSet].filter(t=>t&&t!=='none').forEach(tex=>{
+      const tn={orange_peel:'Orange peel texture compound',skip_trowel:'Skip trowel compound',knockdown:'Knockdown texture compound'}[tex]||'Texture compound';
+      materials.push({cat:'Painting',name:tn,qty:Math.ceil(paintArea/500),unit:'pails'});
+    });
+    if(coats>0){
+      const rol=getMat('paint_rol'),br=getMat('paint_br'),ptp=getMat('paint_tp');
+      materials.push({cat:'Painting',name:rol.name,qty:Math.ceil(paintArea/rol.coverage),unit:rol.unit});
+      materials.push({cat:'Painting',name:br.name,qty:br.fixed,unit:br.unit});
+      materials.push({cat:'Painting',name:ptp.name,qty:Math.ceil(paintArea/ptp.coverage),unit:ptp.unit});
+    }
+  }
+  if(jobOptions.caulk==='yes')    materials.push({cat:'General',name:'Caulking / sealant',qty:Math.ceil(billable/400),unit:'tubes'});
+  if(jobOptions.trim==='yes')     materials.push({cat:'General',name:'Trim & baseboard caulk / filler',qty:Math.ceil(Math.sqrt(totalFloor)*4/100),unit:'tubes'});
+  if(jobOptions.firestop==='yes') materials.push({cat:'General',name:'Fire-stop / acoustic caulk',qty:Math.ceil(billable/300),unit:'tubes'});
+  const drop=getMat('gen_drop'),mix=getMat('gen_mix'),blade=getMat('gen_blade');
+  materials.push({cat:'General',name:drop.name,qty:drop.fixed,unit:drop.unit});
+  materials.push({cat:'General',name:mix.name,qty:mix.fixed,unit:mix.unit});
+  materials.push({cat:'General',name:blade.name,qty:blade.fixed,unit:blade.unit});
+
+  // ── LABOUR ─────────────────────────────────────────────────
+  let labourTotal=0,labourLines=[],clientLabourLines=[];
+  if(priceMode==='sqft-flat'){
+    const r=gv('flatRate');
+    labourTotal=billable*r;
+    labourLines=[{label:`All services @ $${r.toFixed(2)}/sq ft × ${fmtArea(billable)} sq ft`,amt:labourTotal}];
+    clientLabourLines=[{label:'Labour (all services)',amt:labourTotal}];
+  } else if(priceMode==='sqft-svc'){
+    [{svc:'insulation',id:'rateIns',label:'Insulation',area:insArea},
+     {svc:'poly',id:'ratePoly',label:'Poly / Vapour',area:insArea},
+     {svc:'drywall',id:'rateDW',label:'Drywall',area:dwArea},
+     {svc:'taping',id:'rateTape',label:'Taping',area:tapeArea},
+     {svc:'mudding',id:'rateMud',label:'Mudding',area:mudArea},
+     {svc:'painting',id:'ratePaint',label:'Painting',area:paintArea}].forEach(r=>{
+      if(activeSvcs.has(r.svc)){
+        const rate=gv(r.id),amt=r.area*rate;labourTotal+=amt;
+        labourLines.push({label:`${r.label} @ $${rate.toFixed(2)}/sq ft × ${fmtArea(r.area)} sq ft`,amt});
+        clientLabourLines.push({label:r.label,amt});
+      }
+    });
+  } else {
+    const hr=gv('labourHr'),hrs=gv('estHrs');
+    labourTotal=hr*hrs;
+    labourLines=[{label:`${hrs} hrs @ $${hr.toFixed(0)}/hr`,amt:labourTotal}];
+    clientLabourLines=[{label:'Labour',amt:labourTotal}];
+  }
+
+  // Save
+  lastResult={totalWall,totalFloor,totalExt,netWall,dedAll,dedDW,dedIns,billable,
+    roomSummaries,materials,labourLines,clientLabourLines,labourTotal,
+    activeSvcs:[...activeSvcs],
+    jobOptions:{...jobOptions,
+      dwType:[...(jobOptions.dwType instanceof Set?jobOptions.dwType:new Set([jobOptions.dwType]))],
+      texture:[...(jobOptions.texture instanceof Set?jobOptions.texture:new Set([jobOptions.texture]))]},
+    date:new Date().toLocaleDateString('en-CA')};
+
+  // Render metrics
+  document.getElementById('metricsRow').innerHTML=`
+    <div class="metric"><div class="m-label">Wall area</div><div class="m-val">${fmtArea(totalWall)}<span style="font-size:13px;font-weight:400;color:var(--text3)"> sq ft</span></div></div>
+    <div class="metric"><div class="m-label">Floor area</div><div class="m-val">${fmtArea(totalFloor)}<span style="font-size:13px;font-weight:400;color:var(--text3)"> sq ft</span></div></div>
+    <div class="metric"><div class="m-label">Deductions</div><div class="m-val red">−${fmtArea(dedAll+dedDW+dedIns)}<span style="font-size:13px;font-weight:400;color:var(--red)"> sq ft</span></div></div>
+    <div class="metric"><div class="m-label">Net billable</div><div class="m-val gold">${fmtArea(billable)}<span style="font-size:13px;font-weight:400;color:var(--accent2)"> sq ft</span></div></div>`;
+
+  // Area table
+  let tBody='';
+  roomSummaries.forEach(r=>{
+    tBody+=`<tr>
+      <td class="room-name-cell">${r.name}</td>
+      <td>${fmtArea(r.wall)}</td><td>${fmtArea(r.ext)}</td><td>${fmtArea(r.floor)}</td>
+      <td>${r.ded>0?`<span class="ded-badge">−${fmtArea(r.ded)}</span>`:'-'}${r.insPartial>0?`<br><span class="partial-badge">+${fmtArea(r.insPartial)} ins</span>`:''}</td>
+    </tr>`;
+  });
+  document.getElementById('areaTable').innerHTML=
+    `<thead><tr><th>Room</th><th>Wall</th><th>Ext</th><th>Floor</th><th>Ded.</th></tr></thead><tbody>${tBody}</tbody>`;
+
+  // Material list
+  const cats=[...new Set(materials.map(m=>m.cat))];
+  let matHtml='';
+  cats.forEach(cat=>{
+    matHtml+=`<div class="mat-group"><div class="mat-group-title">${cat}</div>`;
+    materials.filter(m=>m.cat===cat).forEach(m=>{
+      const qtyDisplay=typeof m.qty==='number'?m.qty.toLocaleString():m.qty;
+      matHtml+=`<div class="mat-row">
+        <div><div class="mat-name">${m.name}</div>${m.detail?`<div class="mat-detail">${m.detail}</div>`:''}</div>
+        <div style="text-align:right"><div class="mat-qty">${qtyDisplay}</div><div class="mat-unit">${m.unit}</div></div>
+      </div>`;
+    });
+    matHtml+='</div>';
+  });
+  document.getElementById('matList').innerHTML=matHtml;
+
+  // Labour card
+  let labHtml='';
+  labourLines.forEach(l=>{labHtml+=`<div class="quote-row"><span class="q-label">${l.label}</span><span class="q-val">$${Math.round(l.amt).toLocaleString()}</span></div>`;});
+  labHtml+=`<div class="quote-row total"><span class="q-label bold">Total labour</span><span class="q-val gold">$${Math.round(labourTotal).toLocaleString()}</span></div>`;
+  document.getElementById('labourCard').innerHTML=labHtml;
+
+  // Client card
+  const svcNames=[...activeSvcs].map(s=>SVC_LABELS[s]||s).join(' · ');
+  const optSummary=buildOptSummary();
+  let cHtml=`
+    <div class="quote-row"><span class="q-label">Services</span><span style="font-size:12px;color:var(--text2);text-align:right;max-width:60%">${svcNames}</span></div>
+    ${optSummary?`<div class="quote-row"><span class="q-label">Inclusions</span><span style="font-size:12px;color:var(--text2);text-align:right;max-width:55%">${optSummary}</span></div>`:''}
+    <div class="quote-row"><span class="q-label">Gross area</span><span class="q-val">${fmtArea(totalWall+totalFloor)} sq ft</span></div>
+    <div class="quote-row"><span class="q-label">Opening deductions</span><span class="q-val red">−${fmtArea(dedAll+dedDW)} sq ft</span></div>
+    <div class="quote-row"><span class="q-label">Net billable area</span><span class="q-val">${fmtArea(billable)} sq ft</span></div>`;
+  clientLabourLines.forEach(l=>{cHtml+=`<div class="quote-row"><span class="q-label">${l.label}</span><span class="q-val">$${Math.round(l.amt).toLocaleString()}</span></div>`;});
+  cHtml+=`<div class="quote-row total"><span class="q-label bold">Total (before GST)</span><span class="q-val gold">$${Math.round(labourTotal).toLocaleString()}</span></div>`;
+  document.getElementById('clientCard').innerHTML=cHtml;
+
+  document.getElementById('resultsEmpty').classList.add('hidden');
+  document.getElementById('resultsContent').classList.remove('hidden');
+  goPage(4);
+}
+
+function buildOptSummary(){
+  const parts=[];
+  const pc=jobOptions.paintCoats||0;
+  if(pc>1)parts.push(`${pc}-coat paint`);else if(pc===1)parts.push('1-coat paint');
+  if(jobOptions.finishLevel===5)parts.push('Level 5 premium finish');
+  else if(jobOptions.finishLevel===4)parts.push('Level 4 paint-ready finish');
+  else if(jobOptions.finishLevel===3)parts.push('Level 3 textured finish');
+  const texSet=jobOptions.texture instanceof Set?jobOptions.texture:new Set([jobOptions.texture]);
+  const texArr=[...texSet].filter(t=>t&&t!=='none');
+  if(texArr.length>0)parts.push(texArr.map(t=>({orange_peel:'Orange peel',skip_trowel:'Skip trowel',knockdown:'Knockdown'}[t]||t)).join(' + ')+' texture');
+  if(jobOptions.primer==='yes')parts.push('primer coat');
+  const mc=jobOptions.mudCoats||0;
+  if(mc>0&&mc!==3)parts.push(`${mc}-coat mud finish`);
+  if(jobOptions.caulk==='yes')parts.push('caulking');
+  if(jobOptions.trim==='yes')parts.push('trim prep');
+  if(jobOptions.firestop==='yes')parts.push('fire-stop caulk');
+  const dwSet=jobOptions.dwType instanceof Set?jobOptions.dwType:new Set([jobOptions.dwType]);
+  const dwArr=[...dwSet].filter(t=>t&&t!=='none'&&t!=='standard');
+  if(dwArr.length>0)parts.push(dwArr.map(t=>({moisture:'moisture-resistant board',fire:'Type X fire board',soundboard:'soundboard'}[t]||t)).join(' + '));
+  if(dwSet.has('standard')&&dwArr.length>0)parts.push('standard ½" board (mixed)');
+  return parts.join(', ');
+}
+
+function setView(v,el){
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+  document.getElementById('viewInternal').classList.toggle('hidden',v!=='internal');
+  document.getElementById('viewClient').classList.toggle('hidden',v!=='client');
+  currentView=v;
+}
+function resetResults(){
+  document.getElementById('resultsEmpty').classList.remove('hidden');
+  document.getElementById('resultsContent').classList.add('hidden');
+  document.getElementById('roomList').innerHTML='';
+  roomCounter=0;
+}
+
+// ══════════════════════════════════════════════════════════════
+// DOWNLOADS / PDF OVERLAY
+// ══════════════════════════════════════════════════════════════
+function downloadDoc(format){
+  if(!lastResult){alert('Calculate a quote first.');return;}
+  const isInt=currentView==='internal';
+  const html=isInt?buildInternalHtml():buildClientHtml();
+
+  if(format==='pdf'){
+    const overlay=document.createElement('div');overlay.className='pdf-overlay';
+    const bar=document.createElement('div');bar.className='pdf-overlay-bar';
+    bar.innerHTML=`
+      <button class="pdf-back-btn" id="pdfBackBtn">← Back to App</button>
+      <button class="pdf-print-btn" id="pdfPrintBtn">🖨 Print / Save PDF</button>
+      <span style="font-size:11px;color:#888;margin-left:auto">${isInt?'Internal':'Client'} Quote · ${lastResult.date}</span>`;
+    const iframe=document.createElement('iframe');
+    overlay.appendChild(bar);overlay.appendChild(iframe);document.body.appendChild(overlay);
+    iframe.contentDocument.open();iframe.contentDocument.write(html);iframe.contentDocument.close();
+    bar.querySelector('#pdfBackBtn').onclick=()=>document.body.removeChild(overlay);
+    bar.querySelector('#pdfPrintBtn').onclick=()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print();}catch(e){window.print();}};
+    setTimeout(()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print();}catch(e){}},600);
+  } else {
+    const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;
+    a.download=`NorthCore_${isInt?'Internal':'Client'}_Quote_${lastResult.date}.doc`;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// GOOGLE DRIVE
+// ══════════════════════════════════════════════════════════════
+function saveToGDrive(){
+  if(!lastResult){alert('Calculate a quote first.');return;}
+  const clientId=localStorage.getItem('nc_gdrive_client_id');
+  if(!clientId){showDriveSetup();return;}
+  _requestDriveToken(clientId);
+}
+function showDriveSetup(){
+  const saved=localStorage.getItem('nc_gdrive_client_id')||'';
+  const bd=document.createElement('div');bd.className='modal-backdrop';
+  bd.innerHTML=`<div class="modal-box">
+    <div class="modal-title">☁️ Connect Google Drive</div>
+    <div class="modal-body">
+      To save quotes to Drive, you need a <strong>Google OAuth Client ID</strong>.<br><br>
+      <strong>One-time setup:</strong><br>
+      1. Go to <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a><br>
+      2. APIs &amp; Services → Credentials → OAuth 2.0 Client ID<br>
+      3. Add <code style="color:var(--accent)">${location.origin}</code> as an Authorised origin<br>
+      4. Copy the Client ID and paste below
+    </div>
+    <input class="modal-input" id="driveClientIdInput" placeholder="xxxxxxxxxx.apps.googleusercontent.com" value="${saved}">
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px">Stored locally on this device only.</div>
+    <div class="modal-actions">
+      <button class="modal-btn-cancel" onclick="this.closest('.modal-backdrop').remove()">Cancel</button>
+      <button class="modal-btn-primary" onclick="_saveDriveClientId(this)">Save &amp; Connect →</button>
+    </div>
+  </div>`;
+  document.body.appendChild(bd);
+  setTimeout(()=>document.getElementById('driveClientIdInput')?.focus(),100);
+}
+function _saveDriveClientId(btn){
+  const id=document.getElementById('driveClientIdInput').value.trim();
+  if(!id){alert('Please enter a Client ID.');return;}
+  localStorage.setItem('nc_gdrive_client_id',id);
+  btn.closest('.modal-backdrop').remove();
+  _requestDriveToken(id);
+}
+function _requestDriveToken(clientId){
+  if(!window.google?.accounts?.oauth2){alert('Google Sign-In library not loaded. Check internet connection.');return;}
+  const client=google.accounts.oauth2.initTokenClient({
+    client_id:clientId,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:(resp)=>{
+      if(resp.error){alert('Google auth error: '+resp.error);return;}
+      _gdriveToken=resp.access_token;_uploadToDrive(_gdriveToken);
+    }
+  });client.requestAccessToken();
+}
+async function _uploadToDrive(token){
+  if(!lastResult)return;
+  const isInt=currentView==='internal';
+  const html=isInt?buildInternalHtml():buildClientHtml();
+  const filename=`NorthCore_${isInt?'Internal':'Client'}_Quote_${lastResult.date}.html`;
+  const meta=JSON.stringify({name:filename,mimeType:'text/html'});
+  const form=new FormData();
+  form.append('metadata',new Blob([meta],{type:'application/json'}));
+  form.append('file',new Blob([html],{type:'text/html'}));
+  try{
+    const resp=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{
+      method:'POST',headers:{Authorization:'Bearer '+token},body:form
+    });
+    if(!resp.ok){const e=await resp.json();throw new Error(e.error?.message||resp.status);}
+    const file=await resp.json();
+    _toast(`✓ Saved to Drive — <a href="https://drive.google.com/file/d/${file.id}/view" target="_blank" style="color:var(--accent)">Open file ↗</a>`);
+  }catch(e){alert('Upload failed: '+e.message);}
+}
+function _toast(msg,ms=5000){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:calc(var(--safe-bottom)+80px);left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;color:var(--text);z-index:9999;max-width:90vw;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.4)';
+  t.innerHTML=msg;document.body.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity 0.4s';t.style.opacity='0';setTimeout(()=>t.remove(),400);},ms);
+}
+
+// ══════════════════════════════════════════════════════════════
+// SAVE / LOAD PROJECT (JSON)
+// ══════════════════════════════════════════════════════════════
+function readRoomsFromDOM(){
+  return [...document.querySelectorAll('#roomList .room-card')].map(rc=>({
+    name: rc.querySelector('.rname')?.value||'',
+    l:    rc.querySelector('.rlen')?.value||'',
+    w:    rc.querySelector('.rwid')?.value||'',
+    h:    rc.querySelector('.rht')?.value||'',
+    extWalls: parseInt(rc.querySelector('.rext')?.value)||2,
+    walls: [...rc.querySelectorAll('.wall-item')].map(wi=>({
+      name:   wi.querySelector('.wname')?.value||'',
+      length: wi.querySelector('.wlen')?.value||'',
+      height: wi.querySelector('.wht')?.value||'',
+      isExt:  wi.querySelector('.wext')?.value==='ext'
+    })),
+    openings: [...rc.querySelectorAll('.opening-item')].map(oi=>({
+      name:       oi.querySelector('.oname')?.value||'',
+      width:      oi.querySelector('.ow')?.value||'',
+      height:     oi.querySelector('.oh')?.value||'',
+      type:       oi.querySelector('.otype')?.value||'all',
+      insPartial: oi.querySelector('.oins')?.value||''
+    }))
+  }));
+}
+
+function saveProject(){
+  // Serialize lp.phases (Sets → arrays)
+  const lpSerial={
+    templates: lp.templates.map(t=>({
+      ...t,
+      rooms: t.rooms.map(r=>({...r, openings:[...r.openings]}))
+    })),
+    floors: lp.floors.map(f=>({
+      ...f,
+      units:[...f.units],
+      commonAreas:[...f.commonAreas]
+    })),
+    phases: lp.phases.map(p=>({
+      id:p.id, name:p.name, color:p.color,
+      services:[...p.services]
+    })),
+    projName: document.getElementById('l_projName')?.value||'',
+    client:   document.getElementById('l_client')?.value||'',
+    address:  document.getElementById('l_address')?.value||'',
+    notes:    document.getElementById('l_notes')?.value||'',
+    ceilHt:   document.getElementById('l_ceilHt')?.value||'9',
+    wastePct: document.getElementById('l_wastePct')?.value||'10',
+    crewSize:     document.getElementById('l_crewSize')?.value||'3',
+    dailyOutput:  document.getElementById('l_dailyOutput')?.value||'2400',
+    phaseRates: lp.phases.reduce((acc,ph)=>{
+      acc[ph.id]=document.getElementById('lrate_'+ph.id)?.value||'0';
+      return acc;
+    },{})
+  };
+
+  const payload={
+    version:2,
+    mode: projectMode,
+    // Small mode global settings
+    ceilHt:    document.getElementById('ceilHt')?.value,
+    wastePct:  document.getElementById('wastePct')?.value,
+    bulkheads: document.getElementById('bulkheads')?.value,
+    coffered:  document.getElementById('coffered')?.value,
+    arches:    document.getElementById('arches')?.value,
+    // Small mode pricing
+    priceMode,
+    flatRate:  document.getElementById('flatRate')?.value,
+    rateIns:   document.getElementById('rateIns')?.value,
+    ratePoly:  document.getElementById('ratePoly')?.value,
+    rateDW:    document.getElementById('rateDW')?.value,
+    rateTape:  document.getElementById('rateTape')?.value,
+    rateMud:   document.getElementById('rateMud')?.value,
+    ratePaint: document.getElementById('ratePaint')?.value,
+    labourHr:  document.getElementById('labourHr')?.value,
+    estHrs:    document.getElementById('estHrs')?.value,
+    // Shared options
+    activeSvcs:[...activeSvcs],
+    jobOptions:{
+      ...jobOptions,
+      texture:[...(jobOptions.texture instanceof Set?jobOptions.texture:[jobOptions.texture])],
+      dwType: [...(jobOptions.dwType  instanceof Set?jobOptions.dwType: [jobOptions.dwType])],
+    },
+    // Small mode rooms
+    rooms: readRoomsFromDOM(),
+    // Large mode
+    lp: lpSerial,
+  };
+
+  const name=lpSerial.projName||'Project';
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=`NorthCore_${name.replace(/\s+/g,'_')}_${new Date().toLocaleDateString('en-CA')}.json`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  _toast('✓ Project saved');
+}
+
+function loadProject(event){
+  const file=event.target.files?.[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const p=JSON.parse(e.target.result);
+      if(!p.version){throw new Error('Not a valid NorthCore project file.');}
+
+      // ── Restore mode ─────────────────────────────────────
+      if(p.mode)setMode(p.mode);
+
+      // ── Small mode global settings ───────────────────────
+      ['ceilHt','wastePct','bulkheads','coffered','arches'].forEach(id=>{
+        if(p[id]!=null&&document.getElementById(id))document.getElementById(id).value=p[id];
+      });
+
+      // ── Small mode pricing ───────────────────────────────
+      if(p.priceMode){
+        priceMode=p.priceMode;
+        document.querySelectorAll('.price-tab').forEach((t,i)=>{
+          t.classList.toggle('active',['sqft-flat','sqft-svc','markup'][i]===priceMode);
+        });
+        document.getElementById('pricingFlat').classList.toggle('hidden',priceMode!=='sqft-flat');
+        document.getElementById('pricingSvc').classList.toggle('hidden',priceMode!=='sqft-svc');
+        document.getElementById('pricingMarkup').classList.toggle('hidden',priceMode!=='markup');
+      }
+      ['flatRate','rateIns','ratePoly','rateDW','rateTape','rateMud','ratePaint','labourHr','estHrs'].forEach(id=>{
+        if(p[id]!=null&&document.getElementById(id))document.getElementById(id).value=p[id];
+      });
+
+      // ── Services ─────────────────────────────────────────
+      if(p.activeSvcs){
+        activeSvcs=new Set(p.activeSvcs);
+        document.querySelectorAll('.svc-btn').forEach(btn=>{
+          const s=btn.dataset.svc;
+          btn.classList.toggle('active',activeSvcs.has(s));
+          const dot=btn.querySelector('.dot');
+          if(dot)dot.style.background=activeSvcs.has(s)?'var(--accent)':'var(--text3)';
+        });
+      }
+
+      // ── Shared options ───────────────────────────────────
+      if(p.jobOptions){
+        const jo=p.jobOptions;
+        jobOptions.paintCoats=jo.paintCoats??1;
+        jobOptions.finishLevel=jo.finishLevel??4;
+        jobOptions.mudCoats=jo.mudCoats??3;
+        jobOptions.primer=jo.primer??'yes';
+        jobOptions.caulk=jo.caulk??'no';
+        jobOptions.trim=jo.trim??'no';
+        jobOptions.firestop=jo.firestop??'no';
+        jobOptions.texture=new Set(Array.isArray(jo.texture)?jo.texture:[jo.texture||'none']);
+        jobOptions.dwType=new Set(Array.isArray(jo.dwType)?jo.dwType:[jo.dwType||'standard']);
+        _refreshChipUI('paintCoats', v=>v===jobOptions.paintCoats);
+        _refreshChipUI('finishLevel',v=>v===jobOptions.finishLevel);
+        _refreshChipMulti('texture',jobOptions.texture);
+        _refreshChipMulti('dwType',jobOptions.dwType);
+        _refreshChipUI('mudCoats',v=>v===jobOptions.mudCoats);
+        _refreshChipUI('primer',v=>v===jobOptions.primer);
+        _refreshChipUI('caulk',v=>v===jobOptions.caulk);
+        _refreshChipUI('trim',v=>v===jobOptions.trim);
+        _refreshChipUI('firestop',v=>v===jobOptions.firestop);
+      }
+
+      // ── Small mode rooms ─────────────────────────────────
+      if(p.rooms){
+        document.getElementById('roomList').innerHTML='';
+        roomCounter=0;
+        p.rooms.forEach(r=>addRoom(r));
+      }
+
+      // ── Large mode (version 2+) ──────────────────────────
+      if(p.lp){
+        const saved=p.lp;
+
+        // Project info fields
+        ['projName','client','address','notes','ceilHt','wastePct','crewSize','dailyOutput'].forEach(k=>{
+          const el=document.getElementById('l_'+k);
+          if(el&&saved[k]!=null)el.value=saved[k];
+        });
+
+        // Unit templates
+        lp.templates=[];
+        document.getElementById('tmplList').innerHTML='';
+        if(saved.templates){
+          saved.templates.forEach(t=>{
+            const tmpl={id:t.id,name:t.name,rooms:[]};
+            lp.templates.push(tmpl);
+            renderTemplate(tmpl);
+            (t.rooms||[]).forEach(r=>{
+              const room={id:r.id,name:r.name,l:r.l,w:r.w,h:r.h,extWalls:r.extWalls??1,openings:[]};
+              tmpl.rooms.push(room);
+              renderTmplRoom(t.id,room);
+              (r.openings||[]).forEach(op=>{
+                room.openings.push({...op});
+                addTmplOpening(t.id,room.id,op);
+              });
+            });
+          });
+        }
+
+        // Floors
+        lp.floors=[];
+        document.getElementById('floorList').innerHTML='';
+        if(saved.floors){
+          saved.floors.forEach(f=>{
+            const fl={id:f.id,name:f.name,units:[],commonAreas:[]};
+            lp.floors.push(fl);
+            renderFloor(fl);
+            (f.units||[]).forEach(u=>{
+              const ua={id:u.id,templateId:u.templateId,count:u.count};
+              fl.units.push(ua);
+              renderUnitAssign(f.id,ua);
+            });
+            (f.commonAreas||[]).forEach(ca=>{
+              const a={id:ca.id,name:ca.name,wallSqft:ca.wallSqft,floorSqft:ca.floorSqft};
+              fl.commonAreas.push(a);
+              renderCommonArea(f.id,a);
+            });
+          });
+        }
+
+        // Phases
+        if(saved.phases&&saved.phases.length){
+          lp.phases=saved.phases.map(p=>({
+            id:p.id, name:p.name, color:p.color,
+            services:new Set(p.services||[])
+          }));
+          renderPhases();
+          renderPhaseRateCards();
+          // Restore phase rates
+          if(saved.phaseRates){
+            Object.entries(saved.phaseRates).forEach(([phId,rate])=>{
+              const el=document.getElementById('lrate_'+phId);
+              if(el)el.value=rate;
+            });
+          }
+        }
+
+        _refreshFloorSelects();
+      }
+
+      _toast('✓ Project loaded');
+      goPage(p.mode==='large'?10:0);
+    }catch(err){alert('Failed to load project: '+err.message);}
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+
+function _refreshChipUI(key,matchFn){
+  const grp=document.getElementById('grp_'+key);if(!grp)return;
+  grp.querySelectorAll('.chip').forEach(chip=>{
+    const onclick=chip.getAttribute('onclick')||'';
+    // Extract the value argument from onclick="setChip('key',this,VALUE)"
+    const match=onclick.match(/,this,(.+?)\)/);
+    if(!match)return;
+    let val=match[1].trim();
+    // Convert to number if numeric
+    if(!isNaN(val))val=Number(val);
+    else val=val.replace(/['"]/g,'');
+    chip.classList.toggle('active',matchFn(val));
+  });
+}
+function _refreshChipMulti(key,activeSet){
+  const grp=document.getElementById('grp_'+key);if(!grp)return;
+  grp.querySelectorAll('.chip').forEach(chip=>{
+    const onclick=chip.getAttribute('onclick')||'';
+    const match=onclick.match(/,this,'([^']+)'\)/);
+    if(!match)return;
+    chip.classList.toggle('active',activeSet.has(match[1]));
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// DOCUMENT BUILDERS
+// ══════════════════════════════════════════════════════════════
+function docBase(){
+  return`<style>
+    body{font-family:Arial,Helvetica,sans-serif;max-width:780px;margin:36px auto;color:#1a1a1a;font-size:13px;line-height:1.55}
+    h1{font-size:22px;color:#8B6914;margin-bottom:2px;letter-spacing:0.02em}
+    .subtitle{font-size:12px;color:#888;margin-bottom:6px}
+    hr{border:none;border-top:2px solid #D4A853;margin:14px 0}
+    h2{font-size:14px;color:#555;text-transform:uppercase;letter-spacing:0.06em;margin:20px 0 8px;border-bottom:1px solid #e0d5bb;padding-bottom:4px}
+    h3{font-size:12px;color:#D4A853;text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 3px;background:#fff8e8;padding:4px 8px;border-left:3px solid #D4A853}
+    table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:12px}
+    th{background:#f5f0e6;color:#555;font-size:10px;text-transform:uppercase;letter-spacing:0.05em;padding:6px 9px;text-align:left;border-bottom:2px solid #D4A853}
+    td{padding:7px 9px;border-bottom:1px solid #eee;vertical-align:top}
+    tr:last-child td{border-bottom:none}
+    .tr-total{background:#fff8e8;font-weight:700}
+    .tr-total td{border-top:2px solid #D4A853;color:#8B6914;font-size:14px}
+    .num{text-align:right;font-weight:700}
+    .dim{font-size:11px;color:#888;margin-top:2px}
+    .red{color:#C94040}.gold{color:#D4A853}
+    .footer{margin-top:40px;padding-top:10px;border-top:1px solid #ddd;font-size:10px;color:#bbb;text-align:center}
+    @media print{body{margin:1cm 1.2cm}@page{margin:1.5cm}}
+  </style>`;
+}
+
+function buildInternalHtml(){
+  const r=lastResult;
+  const svcList=r.activeSvcs.map(s=>SVC_LABELS[s]||s).join(', ');
+  let areaRows=r.roomSummaries.map(rm=>`<tr>
+    <td><strong>${rm.name}</strong></td>
+    <td class="num">${fmtArea(rm.wall)}</td><td class="num">${fmtArea(rm.ext)}</td>
+    <td class="num">${fmtArea(rm.floor)}</td>
+    <td class="num ${rm.ded>0?'red':''}">${rm.ded>0?'−'+fmtArea(rm.ded):'-'}</td>
+  </tr>`).join('');
+  areaRows+=`<tr class="tr-total"><td><strong>Totals</strong></td>
+    <td class="num">${fmtArea(r.totalWall)}</td><td></td>
+    <td class="num">${fmtArea(r.totalFloor)}</td>
+    <td class="num red">−${fmtArea(r.dedAll+r.dedDW)}</td></tr>
+  <tr style="background:#fff8e8"><td colspan="3" style="font-weight:600">Net Billable Area</td>
+    <td colspan="2" class="num gold" style="font-size:14px">${fmtArea(r.billable)} sq ft</td></tr>`;
+  const cats=[...new Set(r.materials.map(m=>m.cat))];
+  let matRows='';
+  cats.forEach(cat=>{
+    matRows+=`<tr><td colspan="3"><h3>${cat}</h3></td></tr>`;
+    r.materials.filter(m=>m.cat===cat).forEach(m=>{
+      matRows+=`<tr><td>${m.name}${m.detail?`<div class="dim">${m.detail}</div>`:''}</td>
+        <td class="num">${typeof m.qty==='number'?m.qty.toLocaleString():m.qty}</td><td>${m.unit}</td></tr>`;
+    });
+  });
+  let labRows=r.labourLines.map(l=>`<tr><td>${l.label}</td><td class="num">$${Math.round(l.amt).toLocaleString()}</td></tr>`).join('');
+  labRows+=`<tr class="tr-total"><td><strong>Total Labour</strong></td><td class="num">$${Math.round(r.labourTotal).toLocaleString()}</td></tr>`;
+  return`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>NorthCore Internal Quote</title>${docBase()}</head><body>
+  <h1>NorthCore Drywall &amp; Finish Co.</h1>
+  <div class="subtitle">Internal Quote &nbsp;·&nbsp; ${r.date} &nbsp;·&nbsp; Services: ${svcList}</div><hr>
+  <h2>Area Summary</h2>
+  <table><thead><tr><th>Room</th><th style="text-align:right">Wall (sq ft)</th><th style="text-align:right">Ext (sq ft)</th><th style="text-align:right">Floor (sq ft)</th><th style="text-align:right">Ded (sq ft)</th></tr></thead>
+  <tbody>${areaRows}</tbody></table>
+  <h2>Material List</h2>
+  <table><thead><tr><th>Material</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>${matRows}</tbody></table>
+  <h2>Labour Breakdown</h2>
+  <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${labRows}</tbody></table>
+  <div class="footer">&copy; 2026 NorthCore Drywall &amp; Finish Co. &mdash; INTERNAL USE ONLY</div>
+  </body></html>`;
+}
+
+function buildClientHtml(){
+  const r=lastResult;
+  const svcList=r.activeSvcs.map(s=>SVC_LABELS[s]||s).join(', ');
+  const optSum=buildOptSummary();
+  let labRows=r.clientLabourLines.map(l=>`<tr><td>${l.label}</td><td class="num">$${Math.round(l.amt).toLocaleString()}</td></tr>`).join('');
+  labRows+=`<tr class="tr-total"><td><strong>Total (before GST)</strong></td><td class="num">$${Math.round(r.labourTotal).toLocaleString()}</td></tr>`;
+  return`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>NorthCore Quote</title>${docBase()}</head><body>
+  <h1>NorthCore Drywall &amp; Finish Co.</h1>
+  <div class="subtitle">Quote / Estimate &nbsp;·&nbsp; ${r.date}</div><hr>
+  <h2>Scope of Work</h2>
+  <table>
+    <tr><td style="width:35%;font-weight:600">Services</td><td>${svcList}</td></tr>
+    ${optSum?`<tr><td style="font-weight:600">Inclusions</td><td>${optSum.charAt(0).toUpperCase()+optSum.slice(1)}</td></tr>`:''}
+    <tr><td style="font-weight:600">Gross area</td><td>${fmtArea(r.totalWall+r.totalFloor)} sq ft</td></tr>
+    <tr><td style="font-weight:600">Opening deductions</td><td class="red">− ${fmtArea(r.dedAll+r.dedDW)} sq ft</td></tr>
+    <tr><td style="font-weight:600">Net billable area</td><td><strong>${fmtArea(r.billable)} sq ft</strong></td></tr>
+  </table>
+  <h2>Pricing</h2>
+  <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${labRows}</tbody></table>
+  <p style="font-size:11px;color:#999;margin-top:6px">* GST not included. Quote valid 30 days from issue date.</p>
+  <div class="footer">&copy; 2026 NorthCore Drywall &amp; Finish Co. &mdash; Confidential.</div>
+  </body></html>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// MATERIALS LIBRARY
+// ══════════════════════════════════════════════════════════════
+function renderMatLib(){
+  let html='';
+  for(const [svc,items] of Object.entries(materialsDB)){
+    const label=SVC_LABELS[svc]||svc;
+    html+=`<div class="mat-lib-card">
+      <div class="mat-lib-header" onclick="toggleGrp('mgrp_${svc}',this)">
+        <div class="mat-lib-title">${label}</div>
+        <div style="font-size:12px;color:var(--text3)">${items.length} items ▾</div>
+      </div>
+      <div class="mat-lib-body" id="mgrp_${svc}">`;
+    items.forEach((m,idx)=>{
+      let covText='';
+      if(m.type==='fixed')            covText=`Fixed qty: ${m.fixed}`;
+      else if(m.screwsPerSheet!=null) covText=`${m.screwsPerSheet} ${m.coverageLabel||''}`;
+      else                            covText=`${m.coverage||'—'} ${m.coverageLabel||''}`;
+      let editFields='';
+      if(m.type==='fixed'){
+        editFields=`<div><div class="mat-edit-label">Fixed qty</div><input type="number" id="ef_fixed_${m.id}" value="${m.fixed||0}"></div>`;
+      } else if(m.screwsPerSheet!=null){
+        editFields=`<div><div class="mat-edit-label">Screws / sheet</div><input type="number" id="ef_cov_${m.id}" value="${m.screwsPerSheet||0}"></div>`;
+      } else {
+        editFields=`<div><div class="mat-edit-label">Coverage (${m.coverageLabel||'sq ft/unit'})</div><input type="number" id="ef_cov_${m.id}" value="${m.coverage||0}"></div>`;
+      }
+      html+=`<div class="mat-lib-row" id="mrow_${m.id}">
+        <div>
+          <div class="mat-lib-name" id="mname_${m.id}">${m.name}</div>
+          <div class="mat-lib-meta" id="mmeta_${m.id}">Unit: ${m.unit} &nbsp;|&nbsp; ${covText}</div>
+        </div>
+        <div><div class="mat-edit-btn" onclick="openMatEdit('${svc}',${idx},'${m.id}')">Edit</div></div>
+      </div>
+      <div id="medit_${m.id}" class="mat-edit-form hidden">
+        <div style="margin-bottom:10px">
+          <div class="mat-edit-label">Material name</div>
+          <input id="ef_name_${m.id}" value="${m.name.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}">
+        </div>
+        <div class="grid2" style="margin-bottom:10px">
+          <div><div class="mat-edit-label">Unit label</div><input id="ef_unit_${m.id}" value="${m.unit.replace(/"/g,'&quot;')}"></div>
+          ${editFields}
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="mat-save-btn" onclick="saveMat('${svc}',${idx},'${m.id}')">✓ Save</button>
+          <button class="mat-cancel-btn" onclick="document.getElementById('medit_${m.id}').classList.add('hidden')">Cancel</button>
+        </div>
+      </div>`;
+    });
+    html+=`<button class="btn-add" style="margin-top:8px" onclick="addMatRow('${svc}')">+ Add item to ${label}</button>`;
+    html+='</div></div>';
+  }
+  document.getElementById('matLibContent').innerHTML=html;
+}
+
+function toggleGrp(id,hdr){
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.toggle('hidden');
+  const arrow=hdr.querySelector('div:last-child');
+  const key=id.replace('mgrp_','');
+  if(arrow)arrow.textContent=el.classList.contains('hidden')?`${materialsDB[key]?.length||0} items ▸`:`${materialsDB[key]?.length||0} items ▾`;
+}
+function openMatEdit(svc,idx,id){
+  document.querySelectorAll('.mat-edit-form').forEach(f=>f.classList.add('hidden'));
+  document.getElementById('medit_'+id)?.classList.remove('hidden');
+}
+function saveMat(svc,idx,id){
+  const m=materialsDB[svc][idx];
+  const nameEl=document.getElementById('ef_name_'+id);
+  const unitEl=document.getElementById('ef_unit_'+id);
+  const covEl=document.getElementById('ef_cov_'+id);
+  const fixEl=document.getElementById('ef_fixed_'+id);
+  if(nameEl)m.name=nameEl.value;
+  if(unitEl)m.unit=unitEl.value;
+  if(covEl){if(m.screwsPerSheet!=null)m.screwsPerSheet=parseFloat(covEl.value)||0;else m.coverage=parseFloat(covEl.value)||0;}
+  if(fixEl)m.fixed=parseFloat(fixEl.value)||0;
+  document.getElementById('medit_'+id).classList.add('hidden');
+  const nameD=document.getElementById('mname_'+id);
+  const metaD=document.getElementById('mmeta_'+id);
+  if(nameD)nameD.textContent=m.name;
+  if(metaD){
+    let cov='';
+    if(m.type==='fixed')            cov=`Fixed qty: ${m.fixed}`;
+    else if(m.screwsPerSheet!=null) cov=`${m.screwsPerSheet} ${m.coverageLabel||''}`;
+    else                            cov=`${m.coverage||'—'} ${m.coverageLabel||''}`;
+    metaD.innerHTML=`Unit: ${m.unit} &nbsp;|&nbsp; ${cov}`;
+  }
+}
+function addMatRow(svc){
+  const id='cust_'+Date.now();
+  materialsDB[svc].push({id,name:'New material',unit:'pcs',coverage:100,coverageLabel:'sq ft/unit',type:'area'});
+  renderMatLib();
+  setTimeout(()=>{
+    const el=document.getElementById('mrow_'+id);
+    if(el){el.scrollIntoView({behavior:'smooth'});openMatEdit(svc,materialsDB[svc].length-1,id);}
+  },150);
+}
+
+// ══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// LARGE PROJECT STATE
+// ══════════════════════════════════════════════════════════════
+let lpIdSeed = 100;
+function lpId(){ return 'lp'+(lpIdSeed++); }
+
+let lp = {
+  templates: [],
+  floors:    [],
+  phases:    [
+    {id:'ph0',name:'Phase 1 — Rough-in',  services:new Set(['insulation','poly','drywall']), color:'#D4A853'},
+    {id:'ph1',name:'Phase 2 — Finishing', services:new Set(['taping','mudding']),            color:'#4A7FBE'},
+  ],
+  lastResult: null
+};
+
+const PHASE_COLORS = ['#D4A853','#4A7FBE','#4A9E6B','#C94040'];
+const ALL_SVCS = ['insulation','poly','drywall','taping','mudding','painting'];
+
+// ══ UNIT TEMPLATES ═══════════════════════════════════════════
+function addTemplate(){
+  const tmpl={id:lpId(),name:'',rooms:[]};
+  lp.templates.push(tmpl);
+  renderTemplate(tmpl);
+  _refreshFloorSelects();
+  setTimeout(()=>{
+    document.getElementById('tmpl_'+tmpl.id)?.scrollIntoView({behavior:'smooth'});
+    document.querySelector('#tmpl_'+tmpl.id+' .tmpl-name-input')?.focus();
+  },80);
+}
+function renderAllTemplates(){
+  document.getElementById('tmplList').innerHTML='';
+  lp.templates.forEach(t=>renderTemplate(t));
+}
+function renderTemplate(tmpl){
+  const wrap=document.getElementById('tmplList');
+  const card=document.createElement('div');card.className='tmpl-card';card.id='tmpl_'+tmpl.id;
+  card.innerHTML=`
+    <div class="tmpl-header">
+      <input class="tmpl-name-input" type="text" placeholder="UNIT TYPE NAME (e.g. 2-BED SUITE)"
+        value="${tmpl.name}"
+        oninput="lp.templates.find(t=>t.id==='${tmpl.id}').name=this.value;_refreshFloorSelects()">
+      <button class="btn-danger-ghost btn-sm" onclick="removeTmpl('${tmpl.id}')">Remove</button>
+    </div>
+    <div class="tmpl-body">
+      <div class="tmpl-room-header">
+        <span>Room name</span><span>L ft</span><span>W ft</span><span>H ft</span><span>Ext</span><span></span>
+      </div>
+      <div id="tmplRooms_${tmpl.id}"></div>
+      <button class="btn-add" style="margin-top:4px" onclick="addTmplRoom('${tmpl.id}')">+ Add room</button>
+      <button class="btn-add" style="margin-top:6px;border-color:var(--blue);color:var(--blue)"
+        onclick="showBulkAdd('${tmpl.id}')">⚡ Bulk room entry</button>
+    </div>`;
+  wrap.appendChild(card);
+  tmpl.rooms.forEach(r=>renderTmplRoom(tmpl.id,r));
+}
+function removeTmpl(id){
+  lp.templates=lp.templates.filter(t=>t.id!==id);
+  document.getElementById('tmpl_'+id)?.remove();_refreshFloorSelects();
+}
+function addTmplRoom(tmplId,preset){
+  const tmpl=lp.templates.find(t=>t.id===tmplId);if(!tmpl)return;
+  const room={id:lpId(),name:preset?.name||'',l:preset?.l||'',w:preset?.w||'',
+    h:preset?.h||'',extWalls:preset?.extWalls??1,openings:[]};
+  tmpl.rooms.push(room);renderTmplRoom(tmplId,room);
+  if(preset?.openings)preset.openings.forEach(o=>addTmplOpening(tmplId,room.id,o));
+}
+function renderTmplRoom(tmplId,room){
+  const container=document.getElementById('tmplRooms_'+tmplId);if(!container)return;
+  const wrap=document.createElement('div');wrap.id='trow_'+room.id;
+  wrap.innerHTML=`
+    <div class="tmpl-room-row">
+      <input type="text" placeholder="Room name" value="${room.name}"
+        oninput="updateTmplField('${tmplId}','${room.id}','name',this.value)">
+      <input type="number" placeholder="0" value="${room.l}" step="any" inputmode="decimal"
+        oninput="updateTmplField('${tmplId}','${room.id}','l',this.value)">
+      <input type="number" placeholder="0" value="${room.w}" step="any" inputmode="decimal"
+        oninput="updateTmplField('${tmplId}','${room.id}','w',this.value)">
+      <input type="number" placeholder="Def" value="${room.h}" step="any" inputmode="decimal"
+        oninput="updateTmplField('${tmplId}','${room.id}','h',this.value)">
+      <input type="number" value="${room.extWalls}" min="0" max="4" inputmode="numeric" style="text-align:center"
+        oninput="updateTmplField('${tmplId}','${room.id}','extWalls',this.value)">
+      <div style="display:flex;gap:4px;align-items:center">
+        <button class="expand-openings-btn" id="exbtn_${room.id}"
+          onclick="toggleTmplOpenings('${tmplId}','${room.id}',this)">+Ops</button>
+        <button class="btn-danger-ghost btn-sm" style="padding:5px 8px"
+          onclick="removeTmplRoom('${tmplId}','${room.id}')">✕</button>
+      </div>
+    </div>
+    <div id="topen_${room.id}" class="hidden">
+      <div class="tmpl-open-section">
+        <div class="tmpl-open-header">
+          <span>Name</span><span>W ft</span><span>H ft</span><span>Exempt from</span><span></span>
+        </div>
+        <div id="topenList_${room.id}"></div>
+        <button class="bulk-add-row-btn" onclick="addTmplOpening('${tmplId}','${room.id}')">+ Add opening</button>
+      </div>
+    </div>`;
+  container.appendChild(wrap);
+}
+function updateTmplField(tmplId,roomId,field,val){
+  const r=lp.templates.find(t=>t.id===tmplId)?.rooms.find(r=>r.id===roomId);if(!r)return;
+  r[field]=field==='extWalls'?parseInt(val)||0:val;
+}
+function removeTmplRoom(tmplId,roomId){
+  const tmpl=lp.templates.find(t=>t.id===tmplId);if(!tmpl)return;
+  tmpl.rooms=tmpl.rooms.filter(r=>r.id!==roomId);document.getElementById('trow_'+roomId)?.remove();
+}
+function toggleTmplOpenings(tmplId,roomId,btn){
+  const el=document.getElementById('topen_'+roomId);if(!el)return;
+  const hidden=el.classList.toggle('hidden');
+  btn.textContent=hidden?'+Ops':'−Ops';btn.classList.toggle('open',!hidden);
+}
+function addTmplOpening(tmplId,roomId,preset){
+  const room=lp.templates.find(t=>t.id===tmplId)?.rooms.find(r=>r.id===roomId);if(!room)return;
+  const op={id:lpId(),name:preset?.name||'',w:preset?.w||'',h:preset?.h||'',type:preset?.type||'all'};
+  room.openings.push(op);
+  const list=document.getElementById('topenList_'+roomId);if(!list)return;
+  const row=document.createElement('div');row.id='toprow_'+op.id;row.className='tmpl-open-row';
+  const typeOpts=['all','drywall','insulation','taping','mudding','painting']
+    .map(t=>`<option value="${t}" ${op.type===t?'selected':''}>${t==='all'?'All':t.charAt(0).toUpperCase()+t.slice(1)}</option>`).join('');
+  row.innerHTML=`
+    <input type="text" placeholder="e.g. Window" value="${op.name}"
+      oninput="updateTmplOp('${tmplId}','${roomId}','${op.id}','name',this.value)">
+    <input type="number" placeholder="0" value="${op.w}" step="any"
+      oninput="updateTmplOp('${tmplId}','${roomId}','${op.id}','w',this.value)">
+    <input type="number" placeholder="0" value="${op.h}" step="any"
+      oninput="updateTmplOp('${tmplId}','${roomId}','${op.id}','h',this.value)">
+    <select onchange="updateTmplOp('${tmplId}','${roomId}','${op.id}','type',this.value)">${typeOpts}</select>
+    <button class="btn-danger-ghost btn-sm" style="padding:4px 7px"
+      onclick="removeTmplOp('${tmplId}','${roomId}','${op.id}')">✕</button>`;
+  list.appendChild(row);
+}
+function updateTmplOp(tmplId,roomId,opId,field,val){
+  const room=lp.templates.find(t=>t.id===tmplId)?.rooms.find(r=>r.id===roomId);if(!room)return;
+  const op=room.openings.find(o=>o.id===opId);if(!op)return;op[field]=val;
+}
+function removeTmplOp(tmplId,roomId,opId){
+  const room=lp.templates.find(t=>t.id===tmplId)?.rooms.find(r=>r.id===roomId);if(!room)return;
+  room.openings=room.openings.filter(o=>o.id!==opId);document.getElementById('toprow_'+opId)?.remove();
+}
+function showBulkAdd(tmplId){
+  if(document.getElementById('bulk_'+tmplId)){document.getElementById('bulk_'+tmplId).remove();return;}
+  const tmpl=lp.templates.find(t=>t.id===tmplId);if(!tmpl)return;
+  const box=document.createElement('div');box.id='bulk_'+tmplId;box.className='bulk-box';
+  box.innerHTML=`<div class="bulk-box-title">⚡ Bulk Room Entry</div>
+    <table class="bulk-table">
+      <thead><tr><th>Room name</th><th>L ft</th><th>W ft</th><th>H ft</th><th>Ext</th></tr></thead>
+      <tbody id="bulkBody_${tmplId}"></tbody>
+    </table>
+    <button class="bulk-add-row-btn" onclick="addBulkRow('${tmplId}')">+ Row</button>
+    <div class="bulk-actions">
+      <button class="bulk-cancel-btn" onclick="document.getElementById('bulk_${tmplId}').remove()">Cancel</button>
+      <button class="bulk-apply-btn" onclick="applyBulk('${tmplId}')">✓ Apply rooms</button>
+    </div>`;
+  document.getElementById('tmpl_'+tmplId)?.querySelector('.tmpl-body')?.prepend(box);
+  for(let i=0;i<5;i++)addBulkRow(tmplId);
+}
+function addBulkRow(tmplId){
+  const tbody=document.getElementById('bulkBody_'+tmplId);if(!tbody)return;
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input type="text" placeholder="Room name"></td>
+    <td><input type="number" placeholder="0" step="any"></td>
+    <td><input type="number" placeholder="0" step="any"></td>
+    <td><input type="number" placeholder="" step="any"></td>
+    <td><input type="number" value="1" min="0" max="4" style="text-align:center;width:44px"></td>`;
+  tbody.appendChild(tr);
+}
+function applyBulk(tmplId){
+  const tbody=document.getElementById('bulkBody_'+tmplId);if(!tbody)return;
+  tbody.querySelectorAll('tr').forEach(tr=>{
+    const inp=[...tr.querySelectorAll('input')];
+    const name=inp[0]?.value?.trim(),l=inp[1]?.value,w=inp[2]?.value,h=inp[3]?.value;
+    const ext=parseInt(inp[4]?.value)||0;
+    if(name||l||w)addTmplRoom(tmplId,{name:name||'Room',l:l||'',w:w||'',h:h||'',extWalls:ext,openings:[]});
+  });
+  document.getElementById('bulk_'+tmplId)?.remove();
+}
+
+// ══ FLOORS ═══════════════════════════════════════════════════
+function addFloor(){
+  const fl={id:lpId(),name:'',units:[],commonAreas:[]};
+  lp.floors.push(fl);renderFloor(fl);
+  setTimeout(()=>{document.getElementById('floor_'+fl.id)?.scrollIntoView({behavior:'smooth'});},80);
+}
+function renderAllFloors(){document.getElementById('floorList').innerHTML='';lp.floors.forEach(f=>renderFloor(f));}
+function renderFloor(fl){
+  const wrap=document.getElementById('floorList');
+  const card=document.createElement('div');card.className='floor-card';card.id='floor_'+fl.id;
+  card.innerHTML=`
+    <div class="floor-header">
+      <input class="floor-name-input" type="text" placeholder="FLOOR / LEVEL NAME"
+        value="${fl.name}" oninput="lp.floors.find(f=>f.id==='${fl.id}').name=this.value">
+      <button class="btn-danger-ghost btn-sm" onclick="removeFloor('${fl.id}')">Remove</button>
+    </div>
+    <div class="floor-body">
+      <div class="mini-label" style="margin-bottom:8px">Unit assignments</div>
+      <div id="floorUnits_${fl.id}"></div>
+      <button class="btn-add" onclick="addUnitAssign('${fl.id}')">+ Assign unit type</button>
+      <div class="divider"></div>
+      <div class="mini-label" style="margin-bottom:6px">Common areas (direct sq ft)</div>
+      <div class="col-header-row"><span style="text-align:left">Area name</span><span>Wall sqft</span><span>Floor sqft</span><span></span></div>
+      <div id="floorCommon_${fl.id}"></div>
+      <button class="btn-add" onclick="addCommonArea('${fl.id}')">+ Add common area</button>
+    </div>`;
+  wrap.appendChild(card);
+  fl.units.forEach(u=>renderUnitAssign(fl.id,u));
+  fl.commonAreas.forEach(ca=>renderCommonArea(fl.id,ca));
+}
+function removeFloor(id){lp.floors=lp.floors.filter(f=>f.id!==id);document.getElementById('floor_'+id)?.remove();}
+function addUnitAssign(flId){
+  const fl=lp.floors.find(f=>f.id===flId);if(!fl)return;
+  const ua={id:lpId(),templateId:'',count:1};fl.units.push(ua);renderUnitAssign(flId,ua);
+}
+function renderUnitAssign(flId,ua){
+  const wrap=document.getElementById('floorUnits_'+flId);if(!wrap)return;
+  const row=document.createElement('div');row.id='ua_'+ua.id;row.className='unit-assign-row';
+  const opts=lp.templates.map(t=>`<option value="${t.id}" ${ua.templateId===t.id?'selected':''}>${t.name||'(unnamed type)'}</option>`).join('');
+  row.innerHTML=`
+    <select onchange="updateUA('${flId}','${ua.id}',this.value)"><option value="">— Select unit type —</option>${opts}</select>
+    <input type="number" value="${ua.count}" min="1" placeholder="×" inputmode="numeric" style="text-align:center"
+      oninput="updateUACount('${flId}','${ua.id}',this.value)">
+    <button class="btn-danger-ghost btn-sm" onclick="removeUA('${flId}','${ua.id}')">✕</button>`;
+  wrap.appendChild(row);
+}
+function updateUA(flId,uaId,val){const ua=lp.floors.find(f=>f.id===flId)?.units.find(u=>u.id===uaId);if(!ua)return;ua.templateId=val;}
+function updateUACount(flId,uaId,val){const ua=lp.floors.find(f=>f.id===flId)?.units.find(u=>u.id===uaId);if(!ua)return;ua.count=parseInt(val)||1;}
+function removeUA(flId,uaId){const fl=lp.floors.find(f=>f.id===flId);if(!fl)return;fl.units=fl.units.filter(u=>u.id!==uaId);document.getElementById('ua_'+uaId)?.remove();}
+function addCommonArea(flId){
+  const fl=lp.floors.find(f=>f.id===flId);if(!fl)return;
+  const ca={id:lpId(),name:'',wallSqft:'',floorSqft:''};fl.commonAreas.push(ca);renderCommonArea(flId,ca);
+}
+function renderCommonArea(flId,ca){
+  const wrap=document.getElementById('floorCommon_'+flId);if(!wrap)return;
+  const row=document.createElement('div');row.id='ca_'+ca.id;row.className='common-area-row';
+  row.innerHTML=`
+    <input type="text" placeholder="Lobby / Corridor / Stairwell…" value="${ca.name}" style="text-align:left"
+      oninput="updateCA('${flId}','${ca.id}','name',this.value)">
+    <input type="number" placeholder="0" value="${ca.wallSqft}" step="any" inputmode="decimal"
+      oninput="updateCA('${flId}','${ca.id}','wallSqft',this.value)">
+    <input type="number" placeholder="0" value="${ca.floorSqft}" step="any" inputmode="decimal"
+      oninput="updateCA('${flId}','${ca.id}','floorSqft',this.value)">
+    <button class="btn-danger-ghost btn-sm" onclick="removeCA('${flId}','${ca.id}')">✕</button>`;
+  wrap.appendChild(row);
+}
+function updateCA(flId,caId,field,val){const ca=lp.floors.find(f=>f.id===flId)?.commonAreas.find(c=>c.id===caId);if(!ca)return;ca[field]=val;}
+function removeCA(flId,caId){const fl=lp.floors.find(f=>f.id===flId);if(!fl)return;fl.commonAreas=fl.commonAreas.filter(c=>c.id!==caId);document.getElementById('ca_'+caId)?.remove();}
+function _refreshFloorSelects(){
+  lp.floors.forEach(fl=>fl.units.forEach(ua=>{
+    const sel=document.querySelector(`#ua_${ua.id} select`);if(!sel)return;
+    const opts=lp.templates.map(t=>`<option value="${t.id}" ${ua.templateId===t.id?'selected':''}>${t.name||'(unnamed type)'}</option>`).join('');
+    sel.innerHTML=`<option value="">— Select unit type —</option>${opts}`;
+  }));
+}
+
+// ══ PHASES ═══════════════════════════════════════════════════
+function addPhase(){
+  if(lp.phases.length>=4){_toast('Maximum 4 phases supported.');return;}
+  lp.phases.push({id:lpId(),name:`Phase ${lp.phases.length+1}`,services:new Set(),color:PHASE_COLORS[lp.phases.length]});
+  renderPhases();renderPhaseRateCards();
+}
+function renderPhases(){
+  const list=document.getElementById('phaseList');if(!list)return;list.innerHTML='';
+  const owned={};lp.phases.forEach((ph,i)=>[...ph.services].forEach(s=>{owned[s]=i;}));
+  lp.phases.forEach((ph,phIdx)=>{
+    const card=document.createElement('div');card.className='phase-card';
+    card.innerHTML=`
+      <div class="phase-card-header">
+        <div class="phase-dot" style="background:${ph.color}"></div>
+        <input class="phase-name-input" type="text" value="${ph.name}"
+          oninput="lp.phases.find(p=>p.id==='${ph.id}').name=this.value;renderPhaseRateCards()">
+        ${lp.phases.length>1?`<button class="btn-danger-ghost btn-sm" onclick="removePhase('${ph.id}')">Remove</button>`:''}
+      </div>
+      <div class="phase-body">
+        <div class="mini-label" style="margin-bottom:8px">Services in this phase</div>
+        <div class="phase-svc-grid" id="phaseSvcs_${ph.id}"></div>
+      </div>`;
+    list.appendChild(card);
+    const grid=card.querySelector(`#phaseSvcs_${ph.id}`);
+    ALL_SVCS.forEach(svc=>{
+      const mine=ph.services.has(svc),taken=owned[svc]!==undefined&&owned[svc]!==phIdx;
+      const btn=document.createElement('div');
+      btn.className='phase-svc-btn'+(mine?' active':'')+(taken?' taken':'');
+      btn.innerHTML=`<div class="phase-svc-dot"></div>${SVC_LABELS[svc]||svc}`;
+      if(!taken){btn.onclick=()=>{
+        if(ph.services.has(svc))ph.services.delete(svc);
+        else{lp.phases.forEach(p=>{if(p.id!==ph.id)p.services.delete(svc);});ph.services.add(svc);}
+        renderPhases();renderPhaseRateCards();
+      };}
+      grid.appendChild(btn);
+    });
+  });
+  document.getElementById('addPhaseBtnWrap')?.classList.toggle('hidden',lp.phases.length>=4);
+}
+function removePhase(id){lp.phases=lp.phases.filter(p=>p.id!==id);renderPhases();renderPhaseRateCards();}
+
+// ══ PHASE RATE CARDS ═════════════════════════════════════════
+function renderPhaseRateCards(){
+  const wrap=document.getElementById('phaseRateCards');if(!wrap)return;wrap.innerHTML='';
+  const def={insulation:0.80,poly:0.20,drywall:1.10,taping:0.55,mudding:0.55,painting:0.90};
+  lp.phases.forEach(ph=>{
+    const svcs=[...ph.services];
+    const dr=svcs.length?svcs.reduce((s,v)=>s+(def[v]||0.50),0).toFixed(2):'0.00';
+    const card=document.createElement('div');card.className='phase-rate-card';
+    card.innerHTML=`
+      <div class="phase-rate-header">
+        <div class="phase-dot" style="background:${ph.color}"></div>
+        <div class="phase-rate-name">${ph.name}</div>
+        <div class="phase-rate-svcs">${svcs.map(s=>SVC_LABELS[s]||s).join(', ')||'No services assigned'}</div>
+      </div>
+      <div class="phase-rate-body">
+        <div class="field"><label>Labour rate ($/sq ft)</label>
+          <input type="number" id="lrate_${ph.id}" value="${dr}" step="0.05" min="0" inputmode="decimal"
+            oninput="updatePhaseEst('${ph.id}')">
+        </div>
+        <div class="crew-est" id="lest_${ph.id}">Calculate to see crew-day estimate.</div>
+      </div>`;
+    wrap.appendChild(card);
+  });
+}
+function updatePhaseEst(phId){
+  if(!lp.lastResult)return;
+  const area=lp.lastResult.billable;
+  const rate=parseFloat(document.getElementById('lrate_'+phId)?.value)||0;
+  const daily=parseFloat(document.getElementById('l_dailyOutput')?.value)||2400;
+  const days=Math.ceil(area/daily);
+  const el=document.getElementById('lest_'+phId);
+  if(el)el.innerHTML=`Crew-days: <strong>${days}</strong> &nbsp;·&nbsp; Phase labour: <strong>$${Math.round(area*rate).toLocaleString()}</strong>`;
+}
+
+// ══ CALCULATE LARGE ══════════════════════════════════════════
+function calcLarge(){
+  const defaultH=parseFloat(document.getElementById('l_ceilHt')?.value)||9;
+  const wastePct=parseFloat(document.getElementById('l_wastePct')?.value)||10;
+  const wf=1+(wastePct/100);const mudWf=1+((wastePct+5)/100);
+  const mudMult=(jobOptions.mudCoats||3)/3;
+  const daily=parseFloat(document.getElementById('l_dailyOutput')?.value)||2400;
+
+  if(lp.templates.length===0&&lp.floors.every(f=>f.commonAreas.length===0)){
+    alert('Add at least one unit type with rooms, or a common area on a floor.');return;
+  }
+  let totalWall=0,totalExt=0,totalFloor=0,totalDed=0,totalUnits=0;
+  const floorSummaries=[];
+  lp.floors.forEach(fl=>{
+    let fWall=0,fFloor=0,fUnits=0,fDed=0;
+    fl.units.forEach(ua=>{
+      const tmpl=lp.templates.find(t=>t.id===ua.templateId);if(!tmpl)return;
+      const count=ua.count||0;
+      const a=_calcTmplArea(tmpl,defaultH);
+      fWall+=a.wall*count;totalExt+=a.ext*count;fFloor+=a.floor*count;
+      fDed+=a.dedAll*count;totalDed+=a.dedAll*count;fUnits+=count;totalUnits+=count;
+    });
+    fl.commonAreas.forEach(ca=>{fWall+=parseFloat(ca.wallSqft)||0;fFloor+=parseFloat(ca.floorSqft)||0;});
+    totalWall+=fWall;totalFloor+=fFloor;
+    floorSummaries.push({name:fl.name||'(floor)',wall:fWall,floor:fFloor,units:fUnits,ded:fDed});
+  });
+  if(totalWall<=0&&totalFloor<=0){alert('No area found. Check unit types have dimensions and floors have assignments.');return;}
+
+  const netWall=Math.max(0,totalWall-totalDed);
+  const netExt=Math.max(0,totalExt);
+  const billable=netWall+totalFloor;
+  const dwArea=Math.max(0,netWall+totalFloor);
+  const insArea=Math.max(0,netExt+totalFloor);
+  const tapeArea=Math.max(0,netWall+totalFloor-totalDed);
+  const wallSheets=Math.ceil(dwArea*wf/32);
+  const sW=getMat('dw_s125');
+  const areas={netWall,totalFloor,netExt,dwArea,insArea,tapeArea,mudArea:tapeArea,paintArea:tapeArea,
+    totalSheets:wallSheets,ceilSheets:0,screws_125:Math.ceil(wallSheets*(sW?.screwsPerSheet||32)*wf),screws_162:0};
+
+  const phaseResults=lp.phases.map(ph=>{
+    const rate=parseFloat(document.getElementById('lrate_'+ph.id)?.value)||0;
+    return{id:ph.id,name:ph.name,color:ph.color,services:[...ph.services],
+      rate,labour:billable*rate,days:Math.ceil(billable/daily),
+      materials:_buildLargeMaterials(ph.services,areas,wf,mudWf,mudMult)};
+  });
+
+  lp.lastResult={billable,totalWall,totalFloor,netWall,totalUnits,totalDed,floorSummaries,
+    phaseResults,totalLabour:phaseResults.reduce((s,p)=>s+p.labour,0),
+    projName:document.getElementById('l_projName')?.value||'',
+    client:document.getElementById('l_client')?.value||'',
+    date:new Date().toLocaleDateString('en-CA')};
+
+  lp.phases.forEach(ph=>updatePhaseEst(ph.id));
+  renderLargeResults();goPage(16);
+}
+
+function _calcTmplArea(tmpl,defaultH){
+  const total={wall:0,ext:0,floor:0,dedAll:0};
+  tmpl.rooms.forEach(r=>{
+    const h=parseFloat(r.h)||defaultH,l=parseFloat(r.l)||0,w=parseFloat(r.w)||0;
+    if(l>0&&w>0){
+      const perim=2*(l+w),wall=perim*h;
+      total.wall+=wall;total.ext+=wall*((parseInt(r.extWalls)||0)/4);total.floor+=l*w;
+    }
+    (r.openings||[]).forEach(op=>{
+      if(op.type==='all')total.dedAll+=(parseFloat(op.w)||0)*(parseFloat(op.h)||0);
+    });
+  });
+  return total;
+}
+
+function _buildLargeMaterials(svcSet,areas,wf,mudWf,mudMult){
+  const{netWall,totalFloor,netExt,dwArea,insArea,tapeArea,mudArea,paintArea,totalSheets}=areas;
+  const mats=[];
+  if(svcSet.has('insulation')){
+    const r20=getMat('ins_r20'),r40=getMat('ins_r40'),pins=getMat('ins_pins');
+    mats.push({cat:'Insulation',name:r20.name,qty:Math.ceil(netExt*wf/r20.coverage),unit:r20.unit,detail:`Ext walls: ${fmtArea(netExt)} sq ft`});
+    mats.push({cat:'Insulation',name:r40.name,qty:Math.ceil(totalFloor*wf/r40.coverage),unit:r40.unit,detail:`Floor: ${fmtArea(totalFloor)} sq ft`});
+    mats.push({cat:'Insulation',name:pins.name,qty:Math.ceil(insArea*wf/pins.coverage),unit:pins.unit});
+  }
+  if(svcSet.has('poly')){
+    const pArea=Math.max(0,netExt+totalFloor);const ps=getMat('poly_sh'),pa=getMat('poly_ac'),pt=getMat('poly_tp');
+    mats.push({cat:'Poly / Vapour',name:ps.name,qty:Math.ceil(pArea*wf/ps.coverage),unit:ps.unit});
+    mats.push({cat:'Poly / Vapour',name:pa.name,qty:Math.ceil(pArea*wf/pa.coverage),unit:pa.unit});
+    mats.push({cat:'Poly / Vapour',name:pt.name,qty:Math.ceil(pArea*wf/pt.coverage),unit:pt.unit});
+  }
+  if(svcSet.has('drywall')){
+    const dh=getMat('dw_half'),corn=getMat('dw_corn'),nail=getMat('dw_nail'),sW=getMat('dw_s125');
+    mats.push({cat:'Drywall',name:dh.name,qty:totalSheets,unit:dh.unit,detail:`Net: ${fmtArea(dwArea)} sq ft`});
+    mats.push({cat:'Drywall',name:'Drywall screws 1¼"',qty:Math.ceil(totalSheets*(sW?.screwsPerSheet||32)*wf),unit:'pcs'});
+    mats.push({cat:'Drywall',name:corn.name,qty:Math.ceil(Math.sqrt(totalFloor)*4*wf/8),unit:corn.unit});
+    mats.push({cat:'Drywall',name:nail.name,qty:parseFloat((totalSheets*0.03*wf).toFixed(1)),unit:nail.unit});
+  }
+  if(svcSet.has('taping')){
+    const tp=getMat('tape_p'),tm=getMat('tape_m');
+    mats.push({cat:'Taping',name:tp.name,qty:Math.ceil(tapeArea*wf/tp.coverage),unit:tp.unit,detail:`Net: ${fmtArea(tapeArea)} sq ft`});
+    mats.push({cat:'Taping',name:tm.name,qty:Math.ceil(tapeArea*wf/tm.coverage),unit:tm.unit});
+  }
+  if(svcSet.has('mudding')){
+    const ap=getMat('mud_ap'),top=getMat('mud_top'),m45=getMat('mud_45'),sand=getMat('mud_sand'),pri=getMat('mud_pri');
+    mats.push({cat:'Mudding',name:ap.name,qty:Math.ceil(mudArea*mudWf*mudMult/ap.coverage),unit:ap.unit,detail:`${jobOptions.mudCoats} coats`});
+    mats.push({cat:'Mudding',name:top.name,qty:Math.ceil(mudArea*mudWf*mudMult/top.coverage),unit:top.unit});
+    mats.push({cat:'Mudding',name:m45.name,qty:Math.max(1,Math.ceil(mudArea/1000)),unit:m45.unit});
+    mats.push({cat:'Mudding',name:sand.name,qty:Math.ceil(mudArea/sand.coverage),unit:sand.unit});
+    if(jobOptions.primer==='yes')mats.push({cat:'Mudding',name:getMat('mud_pri').name,qty:Math.ceil(mudArea*wf/pri.coverage),unit:pri.unit});
+  }
+  if(svcSet.has('painting')){
+    const coats=jobOptions.paintCoats||0;
+    const coatMats=[null,getMat('paint_c1'),getMat('paint_c2'),getMat('paint_c3')];
+    for(let c=1;c<=coats;c++){const mc=coatMats[c]||getMat('paint_c1');mats.push({cat:'Painting',name:mc.name,qty:Math.ceil(paintArea*wf/mc.coverage),unit:mc.unit,detail:c===1?`Net: ${fmtArea(paintArea)} sq ft`:''});}
+    if(coats>0){
+      mats.push({cat:'Painting',name:getMat('paint_rol').name,qty:Math.ceil(paintArea/getMat('paint_rol').coverage),unit:getMat('paint_rol').unit});
+      mats.push({cat:'Painting',name:getMat('paint_br').name,qty:getMat('paint_br').fixed,unit:getMat('paint_br').unit});
+    }
+  }
+  return mats;
+}
+
+// ══ LARGE RESULTS ════════════════════════════════════════════
+function renderLargeResults(){
+  const r=lp.lastResult;if(!r)return;
+  document.getElementById('lResultsEmpty').classList.add('hidden');
+  document.getElementById('lResultsContent').classList.remove('hidden');
+  document.getElementById('lMetrics').innerHTML=`
+    <div class="l-metric"><div class="lm-label">Total units</div><div class="lm-val blue">${r.totalUnits.toLocaleString()}</div></div>
+    <div class="l-metric"><div class="lm-label">Net billable</div><div class="lm-val">${fmtArea(r.billable)}<span style="font-size:11px;color:var(--text3)"> sq ft</span></div></div>
+    <div class="l-metric"><div class="lm-label">Total labour</div><div class="lm-val gold">$${Math.round(r.totalLabour).toLocaleString()}</div></div>`;
+  // Phase accordion
+  document.getElementById('lPhaseResults').innerHTML=r.phaseResults.map(ph=>{
+    const matRows=ph.materials.map(m=>`<div class="mat-row"><div><div class="mat-name" style="font-size:13px">${m.name}</div>${m.detail?`<div class="mat-detail">${m.detail}</div>`:''}</div><div style="text-align:right"><div class="mat-qty" style="font-size:15px">${typeof m.qty==='number'?m.qty.toLocaleString():m.qty}</div><div class="mat-unit">${m.unit}</div></div></div>`).join('');
+    return`<div class="phase-result-card" style="border-color:${ph.color}33">
+      <div class="phase-result-hdr" style="background:${ph.color}0d" onclick="togglePhaseAccordion(this)">
+        <div class="ph-left"><div class="ph-dot" style="background:${ph.color}"></div><div class="ph-name">${ph.name}</div><div class="ph-svcs">${ph.services.map(s=>SVC_LABELS[s]||s).join(', ')||'No services'}</div></div>
+        <div class="ph-right"><div class="ph-days">${ph.days} days</div><div class="ph-cost">$${Math.round(ph.labour).toLocaleString()}</div><div style="color:var(--text3);font-size:14px">▾</div></div>
+      </div>
+      <div class="phase-result-body hidden">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+          <div class="l-metric"><div class="lm-label">Area</div><div class="lm-val" style="font-size:16px">${fmtArea(r.billable)} sqft</div></div>
+          <div class="l-metric"><div class="lm-label">Rate</div><div class="lm-val" style="font-size:16px">$${ph.rate.toFixed(2)}/sqft</div></div>
+          <div class="l-metric"><div class="lm-label">Crew-days</div><div class="lm-val" style="font-size:16px">${ph.days}</div></div>
+        </div>
+        ${matRows||'<div style="font-size:13px;color:var(--text3)">No services in this phase.</div>'}
+      </div>
+    </div>`;
+  }).join('');
+  // Delivery schedule
+  document.getElementById('lDelivery').innerHTML=r.phaseResults.map((ph,i)=>{
+    const matRows=ph.materials.map(m=>`<div class="mat-row" style="padding:6px 0"><div class="mat-name" style="font-size:13px">${m.name}</div><div style="text-align:right"><div class="mat-qty" style="font-size:15px">${typeof m.qty==='number'?m.qty.toLocaleString():m.qty}</div><div class="mat-unit">${m.unit}</div></div></div>`).join('');
+    return`<div class="delivery-card">
+      <div class="delivery-hdr"><div class="phase-dot" style="background:${ph.color}"></div><div class="delivery-title">📦 Delivery ${i+1} — ${ph.name}</div><div class="delivery-note">${i===0?'Order 2 weeks before start':'After previous phase sign-off'}</div></div>
+      <div class="delivery-body">${matRows||'<div style="font-size:12px;color:var(--text3);padding:8px 0">No materials for this phase.</div>'}</div>
+    </div>`;
+  }).join('');
+  // Floor table
+  const flRows=r.floorSummaries.map(fl=>`<tr><td style="font-weight:600">${fl.name}</td><td>${fl.units}</td><td>${fmtArea(fl.wall)}</td><td>${fmtArea(fl.floor)}</td><td>${fl.ded>0?`<span class="ded-badge">−${fmtArea(fl.ded)}</span>`:'-'}</td></tr>`).join('');
+  document.getElementById('lFloorTable').innerHTML=`<thead><tr><th>Floor</th><th>Units</th><th>Wall sqft</th><th>Floor sqft</th><th>Ded.</th></tr></thead><tbody>${flRows}<tr class="total-row"><td>TOTAL</td><td>${r.totalUnits}</td><td>${fmtArea(r.totalWall)}</td><td>${fmtArea(r.totalFloor)}</td><td></td></tr></tbody>`;
+}
+function togglePhaseAccordion(hdr){
+  const body=hdr.nextElementSibling;if(!body)return;
+  const open=body.classList.toggle('hidden');
+  const arrow=hdr.querySelector('.ph-right div:last-child');if(arrow)arrow.textContent=open?'▾':'▴';
+}
+
+// ══ LARGE DOWNLOADS ══════════════════════════════════════════
+function downloadLargeDoc(format){
+  if(!lp.lastResult){alert('Calculate the project first.');return;}
+  const html=buildLargeHtml(lp.lastResult);
+  if(format==='pdf'){
+    const overlay=document.createElement('div');overlay.className='pdf-overlay';
+    const bar=document.createElement('div');bar.className='pdf-overlay-bar';
+    bar.innerHTML=`<button class="pdf-back-btn" id="pdfBackBtn2">← Back to App</button><button class="pdf-print-btn" id="pdfPrintBtn2">🖨 Print / Save PDF</button><span style="font-size:11px;color:#888;margin-left:auto">Project Quote · ${lp.lastResult.date}</span>`;
+    const iframe=document.createElement('iframe');
+    overlay.appendChild(bar);overlay.appendChild(iframe);document.body.appendChild(overlay);
+    iframe.contentDocument.open();iframe.contentDocument.write(html);iframe.contentDocument.close();
+    bar.querySelector('#pdfBackBtn2').onclick=()=>document.body.removeChild(overlay);
+    bar.querySelector('#pdfPrintBtn2').onclick=()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print();}catch(e){window.print();}};
+    setTimeout(()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print();}catch(e){}},600);
+  } else {
+    const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;
+    a.download=`NorthCore_Project_${lp.lastResult.date}.doc`;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+}
+async function saveLargeToGDrive(){
+  if(!lp.lastResult){alert('Calculate the project first.');return;}
+  const clientId=localStorage.getItem('nc_gdrive_client_id');
+  if(!clientId){showDriveSetup();return;}
+  if(!window.google?.accounts?.oauth2){alert('Google Sign-In library not loaded.');return;}
+  google.accounts.oauth2.initTokenClient({
+    client_id:clientId,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:async(resp)=>{
+      if(resp.error){alert('Auth error: '+resp.error);return;}
+      const html=buildLargeHtml(lp.lastResult);
+      const filename=`NorthCore_Project_${lp.lastResult.date}.html`;
+      const form=new FormData();
+      form.append('metadata',new Blob([JSON.stringify({name:filename,mimeType:'text/html'})],{type:'application/json'}));
+      form.append('file',new Blob([html],{type:'text/html'}));
+      try{
+        const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+resp.access_token},body:form});
+        if(!r.ok){const e=await r.json();throw new Error(e.error?.message||r.status);}
+        const file=await r.json();
+        _toast(`✓ Saved to Drive — <a href="https://drive.google.com/file/d/${file.id}/view" target="_blank" style="color:var(--accent)">Open ↗</a>`);
+      }catch(e){alert('Upload failed: '+e.message);}
+    }
+  }).requestAccessToken();
+}
+function buildLargeHtml(r){
+  const phRows=r.phaseResults.map(ph=>{
+    const svcStr=ph.services.map(s=>SVC_LABELS[s]||s).join(', ')||'No services';
+    const matRows=ph.materials.map(m=>`<tr><td>${m.name}${m.detail?`<div class="dim">${m.detail}</div>`:''}</td><td class="num">${typeof m.qty==='number'?m.qty.toLocaleString():m.qty}</td><td>${m.unit}</td></tr>`).join('');
+    return`<h3>${ph.name} — ${svcStr}</h3>
+      <table><thead><tr><th>Item</th><th style="text-align:right">Detail</th></tr></thead><tbody>
+        <tr><td>Labour</td><td class="num">$${Math.round(ph.labour).toLocaleString()} @ $${ph.rate.toFixed(2)}/sqft</td></tr>
+        <tr><td>Estimated crew-days</td><td class="num">${ph.days} days</td></tr>
+      </tbody></table>
+      ${matRows?`<table><thead><tr><th>Material</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>${matRows}</tbody></table>`:''}`;
+  }).join('');
+  const flRows=r.floorSummaries.map(fl=>`<tr><td>${fl.name}</td><td class="num">${fl.units}</td><td class="num">${fmtArea(fl.wall)}</td><td class="num">${fmtArea(fl.floor)}</td></tr>`).join('');
+  return`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>NorthCore Project Quote</title>${docBase()}</head><body>
+    <h1>NorthCore Drywall &amp; Finish Co.</h1>
+    <div class="subtitle">${r.projName||'Large Project'} &nbsp;·&nbsp; ${r.client||''} &nbsp;·&nbsp; ${r.date}</div><hr>
+    <h2>Project Summary</h2>
+    <table><tr><td style="width:40%;font-weight:600">Total units</td><td>${r.totalUnits}</td></tr>
+      <tr><td style="font-weight:600">Net billable area</td><td>${fmtArea(r.billable)} sq ft</td></tr>
+      <tr><td style="font-weight:600">Total labour</td><td class="gold"><strong>$${Math.round(r.totalLabour).toLocaleString()}</strong></td></tr></table>
+    <h2>Phase Breakdown &amp; Materials</h2>${phRows}
+    <h2>Floor Summary</h2>
+    <table><thead><tr><th>Floor</th><th style="text-align:right">Units</th><th style="text-align:right">Wall sqft</th><th style="text-align:right">Floor sqft</th></tr></thead>
+    <tbody>${flRows}</tbody></table>
+    <div class="footer">&copy; 2026 NorthCore Drywall &amp; Finish Co. &mdash; Project Quote &mdash; Confidential.</div>
+  </body></html>`;
+}
+
+// SERVICE WORKER + INIT
+// ══════════════════════════════════════════════════════════════
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// Wire nav tab clicks
+document.querySelectorAll('.nav-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    const pg=parseInt(tab.dataset.pg);if(!isNaN(pg))goPage(pg);
+  });
+});
+
+// Wire options page next button (defaults to small mode)
+_updateOptionsNext();
+
+// Initial phases render for large mode
+renderPhases();
+renderPhaseRateCards();
+
+// Start with one empty room pre-added
+addRoom({name:'',l:'',w:'',h:'',extWalls:2,walls:[],openings:[]});
+renderMatLib();
+</script>
+</body>
+</html>
